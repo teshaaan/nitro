@@ -10,8 +10,20 @@ ExecStart=/usr/local/bin/nitrod
 ExecStopPost=/usr/local/bin/nitrod --fans-auto
 Restart=on-failure
 
-# Lockdown. nitrod only needs D-Bus and write access to /sys.
+# Lockdown. nitrod only needs D-Bus and write access to a few files in /sys
+# that root owns, so it gets no capabilities, devices or network at all.
+CapabilityBoundingSet=
 NoNewPrivileges=yes
+PrivateDevices=yes
+DevicePolicy=closed
+ProtectProc=invisible
+ProcSubset=pid
+IPAddressDeny=any
+KeyringMode=private
+UMask=0077
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes

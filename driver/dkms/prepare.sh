@@ -12,7 +12,7 @@ IFS=. read -r maj min pat _ <<<"$base"
 if [[ -z ${pat:-} || $pat == 0 ]]; then tag="v$maj.$min"; else tag="v$maj.$min.$pat"; fi
 url="https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/drivers/platform/x86/acer-wmi.c?h=$tag"
 
-if curl -fsSL --max-time 30 "$url" -o fresh.c && patch --forward --silent fresh.c < anv15-51.patch; then
+if curl -fsSL --proto =https --tlsv1.2 --max-time 30 --max-filesize 2000000 "$url" -o fresh.c && patch --forward --silent fresh.c < anv15-51.patch; then
     mv fresh.c acer-wmi.c
     echo "acer-wmi-nitro: using acer-wmi.c from $tag"
 else

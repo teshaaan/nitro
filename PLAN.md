@@ -37,7 +37,7 @@ Omarchy, published on GitHub. It should be impressive, not just a basic tool:
   control on for the ANV15-51, test it, and report the result upstream.
 - **Hide "performance" mode:** the firmware rejects it.
 
-## What we found (kernel 7.3.6-17-omarchy)
+## What we found (kernel 7.3)
 
 1. With the stock driver and no options, there were no modes and no Acer sensors.
 2. With `predator_v4=1`, modes and sensors work. This is now permanent via
@@ -56,7 +56,7 @@ Omarchy, published on GitHub. It should be impressive, not just a basic tool:
 
 - `anv15-51.patch` adds a quirk entry
   (`cpu_fans=1, gpu_fans=1, predator_v4=1, pwm=1`) and a DMI match for
-  "Nitro ANV15-51". It applies cleanly to v7.3.6 and compiles.
+  "Nitro ANV15-51". It applies cleanly to v7.3 and compiles.
 - `build.sh` downloads `acer-wmi.c` for the running kernel from kernel.org,
   patches it and builds `acer-wmi.ko`. It needs `base-devel` and the
   kernel headers (the script prints the exact package name).
@@ -139,7 +139,7 @@ Omarchy, published on GitHub. It should be impressive, not just a basic tool:
 
 ### Phase 0: confirm fan control
 - [x] Run driver/build.sh, load.sh and test-fans.sh, and record the results.
-      **Fan control works** (2026-12-16, kernel 7.3.6-17-omarchy). See
+      **Fan control works** (2026-12-16, kernel 7.3). See
       "Phase 0 results" below.
 - [x] Make it permanent with DKMS: `driver/install-dkms.sh` (written
       2026-12-16). On each kernel update `prepare.sh` downloads that kernel's
@@ -155,8 +155,7 @@ Omarchy, published on GitHub. It should be impressive, not just a basic tool:
 
 #### Phase 0 results (2026-12-16)
 - The build was clean, the DMI name matched (`Acer` / `Nitro ANV15-51`),
-  and `insmod` loaded it (taint `OE`: out-of-tree, unsigned; there's no
-  Secure Boot lockdown, so that's fine). `pwm1`, `pwm1_enable`, `pwm2`
+  and `insmod` loaded it (taint `OE`: an out-of-tree build). `pwm1`, `pwm1_enable`, `pwm2`
   and `pwm2_enable` all appeared. dmesg showed no errors.
 - Fan test (RPM, fan 1 / fan 2):
 

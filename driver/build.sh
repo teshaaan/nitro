@@ -15,7 +15,7 @@ if [[ ! -d $KDIR ]]; then
     exit 1
 fi
 
-# 2. Work out the version tag, e.g. 7.3.6-17-omarchy -> v7.3.6
+# 2. Work out the version tag, e.g. 6.12.4-1-arch -> v6.12.4
 base=${KREL%%-*}
 IFS=. read -r maj min pat _ <<<"$base"
 if [[ -z ${pat:-} || $pat == 0 ]]; then tag="v$maj.$min"; else tag="v$maj.$min.$pat"; fi
@@ -24,7 +24,7 @@ if [[ -z ${pat:-} || $pat == 0 ]]; then tag="v$maj.$min"; else tag="v$maj.$min.$
 rm -rf build && mkdir build
 url="https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/drivers/platform/x86/acer-wmi.c?h=$tag"
 echo "Downloading acer-wmi.c for $tag ..."
-curl -fsSL "$url" -o build/acer-wmi.c
+curl -fsSL --proto =https --tlsv1.2 --max-time 60 "$url" -o build/acer-wmi.c
 
 # 4. Apply our fix.
 echo "Applying the ANV15-51 patch ..."
