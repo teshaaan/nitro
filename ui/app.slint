@@ -1,4 +1,4 @@
-// The Nitro window: a top bar with tabs, and one page at a time.
+// The NitroSense window: a top bar with tabs, and one page at a time.
 // The look is in this folder; the data comes from Rust (see data.slint).
 
 import "fonts/ChakraPetch-Regular.ttf";
@@ -20,7 +20,7 @@ import { MonitorPage } from "pages/monitor.slint";
 export { Live, Control, PerfMode, FanMode }
 
 export component App inherits Window {
-    title: "Nitro";
+    title: "NitroSense";
     icon: @image-url("logo-small.svg");
     default-font-family: "Chakra Petch";
     preferred-width: 1400px;
@@ -67,7 +67,7 @@ export component App inherits Window {
                 }
                 Rectangle { width: 4px; }
                 Text {
-                    text: "Nitro";
+                    text: "NitroSense";
                     color: Theme.chrome;
                     font-size: 26px;
                     font-weight: 700;
