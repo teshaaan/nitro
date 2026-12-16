@@ -1,18 +1,25 @@
-// Draws the window into a PNG file instead of showing it. This is only for
-// checking the design (for example from a script); the app doesn't need it.
+// Draws the window into a PNG file instead of showing it, with real readings.
+// This is only for checking the design; the app doesn't need it.
+//
+//   NITRO_SCREENSHOT=home.png NITRO_SCREENSHOT_PAGE=2 cargo run --bin nitro-gui
+//
+// Pages: 0 Home, 1 Modes & Fans, 2 Battery, 3 Monitoring.
 
 use std::rc::Rc;
+use std::thread::sleep;
+use std::time::Duration;
 
+use nitro::Sampler;
 use slint::platform::software_renderer::{
     MinimalSoftwareWindow, PremultipliedRgbaColor, RepaintBufferType,
 };
 use slint::platform::{Platform, WindowAdapter};
 use slint::{ComponentHandle, PhysicalSize, PlatformError};
 
-use crate::App;
+use crate::{view, App};
 
-const WIDTH: u32 = 1120;
-const HEIGHT: u32 = 720;
+const WIDTH: u32 = 1400;
+const HEIGHT: u32 = 840;
 
 // A "platform" that has one invisible window and nothing else.
 struct Offscreen {
@@ -31,19 +38,23 @@ pub fn save(path: &str) {
         .expect("could not set up offscreen drawing");
 
     let app = App::new().expect("could not create the window");
-    // `NITRO_SCREENSHOT_STATE=custom` shows the window with Custom fans picked.
-    if std::env::var("NITRO_SCREENSHOT_STATE").as_deref() == Ok("custom") {
-        app.set_fan_mode(crate::FanMode::Custom);
-        app.set_mode(crate::PerfMode::Performance);
-        app.set_cpu_fan(70.0);
-        app.set_gpu_fan(45.0);
-        app.set_cpu_temp(71.0);
-        app.set_gpu_temp(64.0);
-        app.set_cpu_rpm(5530);
-        app.set_gpu_rpm(3330);
+    let page = std::env::var("NITRO_SCREENSHOT_PAGE").ok().and_then(|p| p.parse().ok());
+    app.set_page(page.unwrap_or(0));
+
+    // A few real readings, so the charts have something in them.
+    let mut sampler = Sampler::default();
+    let mut history = view::History::default();
+    for _ in 0..8 {
+        let status = sampler.sample();
+        let charts = history.push(&status);
+        view::apply(&app, &status, &charts);
+        sleep(Duration::from_millis(250));
     }
+
     window.set_size(PhysicalSize::new(WIDTH, HEIGHT));
     app.show().expect("could not show the window");
+    // Let animations (like the bars filling up) finish before drawing.
+    sleep(Duration::from_millis(500));
     slint::platform::update_timers_and_animations();
 
     let mut pixels = vec![PremultipliedRgbaColor::default(); (WIDTH * HEIGHT) as usize];

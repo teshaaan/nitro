@@ -1,0 +1,114 @@
+// The data Rust sends to the window (Live) and the buttons that send
+// requests back to Rust (Control). Numbers below 0 mean "no reading".
+
+export struct Temps {
+    cpu: float,
+    gpu: float,
+    system: float,
+    ram: float,
+    ssd: float,
+}
+
+export struct Fans {
+    cpu-rpm: int,
+    gpu-rpm: int,
+    // False when the patched driver isn't loaded, so there's no fan control.
+    available: bool,
+}
+
+export struct CpuInfo {
+    usage: float,
+    mhz: float,
+    model: string,
+    threads: int,
+    // Path commands for the usage chart, made in Rust from the last minute.
+    chart-line: string,
+    chart-area: string,
+}
+
+export struct MemInfo {
+    percent: float,
+    used-gb: float,
+    total-gb: float,
+    available-gb: float,
+    swap-used-gb: float,
+    swap-total-gb: float,
+    chart-line: string,
+    chart-area: string,
+}
+
+export struct BatInfo {
+    present: bool,
+    percent: float,
+    status: string,
+    plugged: bool,
+    watts: float,
+    time-text: string,
+    health: float,
+    cycles: int,
+    full-mah: int,
+    design-mah: int,
+    model: string,
+}
+
+export struct IntelInfo {
+    present: bool,
+    mhz: float,
+    max-mhz: float,
+    busy: float,
+}
+
+export struct NvInfo {
+    present: bool,
+    awake: bool,
+    // False if it's awake but nvidia-smi didn't answer.
+    has-stats: bool,
+    name: string,
+    load: float,
+    mhz: float,
+    max-mhz: float,
+    vram-used: float,
+    vram-total: float,
+    watts: float,
+    pstate: string,
+}
+
+export global Live {
+    in property <Temps> temps;
+    in property <Fans> fans;
+    in property <CpuInfo> cpu;
+    in property <MemInfo> mem;
+    in property <BatInfo> battery;
+    in property <IntelInfo> intel;
+    in property <NvInfo> nvidia;
+    // Usage chart for whichever GPU is doing the work right now.
+    in property <float> gpu-usage;
+    in property <string> gpu-chart-line;
+    in property <string> gpu-chart-area;
+}
+
+export enum PerfMode { eco, quiet, balanced, performance }
+export enum FanMode { auto, max, custom }
+
+export global Control {
+    // What the laptop is really doing (Rust keeps these up to date).
+    in property <PerfMode> mode: PerfMode.balanced;
+    in property <bool> mode-known: false;
+    in property <FanMode> fan-mode: FanMode.auto;
+
+    // A short message shown at the bottom of the window.
+    in property <string> notice;
+
+    callback set-mode(PerfMode);
+    callback set-fan-mode(FanMode);
+    callback set-fan-speed(float, float);
+
+    public pure function mode-name(mode: PerfMode) -> string {
+        return mode == PerfMode.eco ? "Eco"
+            : mode == PerfMode.quiet ? "Quiet"
+            : mode == PerfMode.balanced ? "Balanced" : "Performance";
+    }
+    public pure function fan-name(fan: FanMode) -> string {
+        return fan == FanMode.auto ? "Auto" : fan == FanMode.max ? "Max" : "Custom";
+    }
+}

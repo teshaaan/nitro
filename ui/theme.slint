@@ -1,0 +1,34 @@
+// Colours and small text helpers, shared by every page.
+// A warm black-and-orange look, in the spirit of NitroSense.
+
+export global Theme {
+    out property <color> bg: #0c0504;
+    out property <color> topbar: #070302;
+    out property <color> panel: #1b0c08;
+    out property <color> panel-raised: #2a140d;
+    out property <color> sidebar: #1f0e09;
+    out property <color> frame: #5c2612;
+    out property <color> line: #3a1a10;
+    out property <color> orange: #ff6a1f;
+    out property <color> amber: #ffb01f;
+    out property <color> red: #ff1f2e;
+    out property <color> text: #f7ede7;
+    out property <color> muted: #b99486;
+    out property <color> dim: #73503f;
+    out property <color> good: #3ddc84;
+    out property <color> warn: #ffb01f;
+    out property <string> icon-font: "JetBrainsMono Nerd Font";
+
+    // The arc colours: amber at the bottom, red at the top.
+    out property <brush> heat: @linear-gradient(0deg, #ffb01f 0%, #ff6a1f 45%, #ff1f2e 100%);
+}
+
+// Turns numbers into text. A value below 0 means "no reading" and shows "--".
+export global Fmt {
+    public pure function whole(value: float) -> string {
+        return value < 0 ? "--" : round(value);
+    }
+    public pure function one(value: float) -> string {
+        return value < 0 ? "--" : value.to-fixed(1);
+    }
+}

@@ -1,0 +1,163 @@
+// Monitoring: CPU, memory, and both graphics chips.
+
+import { Theme, Fmt } from "../theme.slint";
+import { Live } from "../data.slint";
+import { Frame, Ring, Chart, Bar, InfoRow, Heading } from "../widgets.slint";
+
+// A small sub-panel inside the graphics frame.
+component GpuBox inherits Rectangle {
+    in property <string> name;
+    in property <string> badge;
+    in property <color> badge-color: Theme.good;
+    background: #241009;
+    border-width: 1px;
+    border-color: #4a2214;
+    vertical-stretch: 0;
+    VerticalLayout {
+        padding: 16px;
+        spacing: 10px;
+        alignment: start;
+        HorizontalLayout {
+            Text { text: root.name; color: Theme.text; font-size: 19px; font-weight: 700; overflow: elide; }
+            Rectangle { horizontal-stretch: 1; }
+            Rectangle {
+                width: badge-text.preferred-width + 18px;
+                height: 24px;
+                border-width: 1px;
+                border-color: root.badge-color;
+                background: root.badge-color.with-alpha(0.12);
+                badge-text := Text {
+                    text: root.badge;
+                    color: root.badge-color;
+                    font-size: 13px;
+                    font-weight: 700;
+                    letter-spacing: 1.5px;
+                }
+            }
+        }
+        @children
+    }
+}
+
+export component MonitorPage inherits HorizontalLayout {
+    padding: 18px;
+    spacing: 18px;
+
+    Frame {
+        title: "PROCESSOR";
+        horizontal-stretch: 1;
+        VerticalLayout {
+            padding: 22px;
+            padding-top: 50px;
+            spacing: 12px;
+            Ring {
+                size: 210px;
+                value: Live.cpu.usage / 100;
+                caption: "Usage";
+                big: Fmt.whole(Live.cpu.usage);
+                unit: "%";
+            }
+            Text {
+                text: Live.cpu.model;
+                color: Theme.muted;
+                font-size: 15px;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            Chart { height: 70px; line: Live.cpu.chart-line; area: Live.cpu.chart-area; }
+            InfoRow { label: "Clock (average)"; value: Fmt.whole(Live.cpu.mhz) + " MHz"; }
+            InfoRow { label: "Temperature"; value: Fmt.whole(Live.temps.cpu) + " °C"; }
+            InfoRow { label: "Threads"; value: Live.cpu.threads; }
+            Rectangle { vertical-stretch: 1; }
+        }
+    }
+
+    Frame {
+        title: "MEMORY";
+        horizontal-stretch: 1;
+        VerticalLayout {
+            padding: 22px;
+            padding-top: 50px;
+            spacing: 12px;
+            Ring {
+                size: 210px;
+                value: Live.mem.percent / 100;
+                caption: "RAM used";
+                big: Fmt.whole(Live.mem.percent);
+                unit: "%";
+            }
+            Text {
+                text: Fmt.one(Live.mem.used-gb) + " of " + Fmt.one(Live.mem.total-gb) + " GB";
+                color: Theme.muted;
+                font-size: 15px;
+                horizontal-alignment: center;
+            }
+            Chart { height: 70px; line: Live.mem.chart-line; area: Live.mem.chart-area; }
+            InfoRow { label: "Available"; value: Fmt.one(Live.mem.available-gb) + " GB"; }
+            InfoRow { label: "Swap used"; value: Fmt.one(Live.mem.swap-used-gb) + " / " + Fmt.one(Live.mem.swap-total-gb) + " GB"; }
+            InfoRow { label: "RAM temperature"; value: Fmt.whole(Live.temps.ram) + " °C"; }
+            InfoRow { label: "SSD temperature"; value: Fmt.whole(Live.temps.ssd) + " °C"; }
+            Rectangle { vertical-stretch: 1; }
+        }
+    }
+
+    Frame {
+        title: "GRAPHICS";
+        width: 470px;
+        VerticalLayout {
+            padding: 22px;
+            padding-top: 50px;
+            spacing: 14px;
+
+            GpuBox {
+                name: Live.nvidia.present ? (Live.nvidia.has-stats ? Live.nvidia.name : "NVIDIA GPU") : "NVIDIA GPU";
+                badge: !Live.nvidia.present ? "NOT FOUND" : Live.nvidia.awake ? "AWAKE" : "SLEEPING";
+                badge-color: Live.nvidia.awake ? Theme.orange : Theme.good;
+
+                if Live.nvidia.awake && Live.nvidia.has-stats: VerticalLayout {
+                    spacing: 10px;
+                    InfoRow { label: "Load"; value: Fmt.whole(Live.nvidia.load) + "%"; }
+                    Bar { value: Live.nvidia.load / 100; }
+                    InfoRow { label: "Clock"; value: Fmt.whole(Live.nvidia.mhz) + " / " + Fmt.whole(Live.nvidia.max-mhz) + " MHz"; }
+                    InfoRow { label: "Video memory"; value: Fmt.whole(Live.nvidia.vram-used) + " / " + Fmt.whole(Live.nvidia.vram-total) + " MB"; }
+                    Bar { value: Live.nvidia.vram-total > 0 ? Live.nvidia.vram-used / Live.nvidia.vram-total : 0; }
+                    InfoRow { label: "Power"; value: Fmt.one(Live.nvidia.watts) + " W"; }
+                    InfoRow { label: "Temperature"; value: Fmt.whole(Live.temps.gpu) + " °C"; }
+                    InfoRow { label: "Power state"; value: Live.nvidia.pstate + "  (P0 = fastest, P8 = idle)"; }
+                }
+                if !Live.nvidia.awake: Text {
+                    text: Live.nvidia.present
+                        ? "Powered off to save battery. It wakes up by itself when a game or app needs it. Nitro doesn't wake it just to read numbers."
+                        : "No NVIDIA graphics card was found.";
+                    color: Theme.muted;
+                    font-size: 15px;
+                    wrap: word-wrap;
+                }
+                if Live.nvidia.awake && !Live.nvidia.has-stats: Text {
+                    text: "Awake, but nvidia-smi didn't answer.";
+                    color: Theme.warn;
+                    font-size: 15px;
+                    wrap: word-wrap;
+                }
+            }
+
+            GpuBox {
+                name: "Intel UHD Graphics";
+                badge: Live.intel.present ? "BUILT-IN" : "NOT FOUND";
+                if Live.intel.present: VerticalLayout {
+                    spacing: 10px;
+                    InfoRow { label: "Busy"; value: Fmt.whole(Live.intel.busy) + "%"; }
+                    Bar { value: Live.intel.busy / 100; }
+                    InfoRow { label: "Clock"; value: Fmt.whole(Live.intel.mhz) + " / " + Fmt.whole(Live.intel.max-mhz) + " MHz"; }
+                    Text {
+                        text: "Draws your desktop and most apps.";
+                        color: Theme.muted;
+                        font-size: 14px;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+            Rectangle { vertical-stretch: 1; }
+        }
+    }
+}

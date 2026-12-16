@@ -1,17 +1,24 @@
-// The Nitro window, as a mockup: the numbers are fake and clicks only
-// print what they would do. Nothing here reads or writes /sys.
+// The Nitro window. It shows real readings from the laptop.
+// Changing modes and fans isn't wired up yet: that needs the nitrod service,
+// so for now the buttons only say what they would do.
 //
 // Run it with: cargo run --bin nitro-gui
 
 mod screenshot;
+mod view;
 
+use std::thread;
 use std::time::Duration;
 
-use slint::{ComponentHandle, Timer, TimerMode};
+use nitro::Sampler;
+use slint::{ComponentHandle, Timer};
 
 // Pulls in the Rust code that build.rs made from ui/app.slint
-// (the `App` window and the `PerfMode` and `FanMode` enums).
+// (the `App` window, the `Live` and `Control` globals, and the structs).
 slint::include_modules!();
+
+/// How often to read the sensors.
+const EVERY: Duration = Duration::from_secs(1);
 
 fn main() -> Result<(), slint::PlatformError> {
     // `NITRO_SCREENSHOT=out.png` draws the window into a picture and quits,
@@ -22,47 +29,59 @@ fn main() -> Result<(), slint::PlatformError> {
     }
 
     let app = App::new()?;
-
-    // Print what each click would do. Later these will ask nitrod instead.
-    app.on_mode_picked(|mode| println!("Would set performance mode: {mode:?}"));
-    app.on_fan_mode_picked(|fan| println!("Would set fans to: {fan:?}"));
-    app.on_fan_speed_changed(|cpu, gpu| println!("Would set fan speed: CPU {cpu}%, GPU {gpu}%"));
-
-    // Every half second, make up new numbers so the gauges move.
-    // `as_weak()` gives a handle that doesn't keep the window alive by itself.
-    let weak = app.as_weak();
-    let mut t: f32 = 0.0;
-    let timer = Timer::default();
-    timer.start(TimerMode::Repeated, Duration::from_millis(500), move || {
-        t += 0.5;
-        if let Some(app) = weak.upgrade() {
-            fake_update(&app, t);
-        }
-    });
-
+    connect_buttons(&app);
+    start_reading(&app);
     app.run()
 }
 
-// Fake temperatures and fan speeds that react to the mode you pick.
-fn fake_update(app: &App, t: f32) {
-    let extra_heat = match app.get_mode() {
-        PerfMode::Eco => -8.0,
-        PerfMode::Quiet => -4.0,
-        PerfMode::Balanced => 0.0,
-        PerfMode::Performance => 12.0,
-    };
-    let cpu = 55.0 + extra_heat + 6.0 * (t * 0.4).sin();
-    let gpu = 52.0 + extra_heat + 5.0 * (t * 0.3).cos();
-    app.set_cpu_temp(cpu);
-    app.set_gpu_temp(gpu);
-    app.set_sys_temp(46.0 + (t * 0.1).sin());
+/// Reads the sensors on a background thread, so slow reads (like nvidia-smi)
+/// never freeze the window. Each reading is sent over to the window's thread.
+fn start_reading(app: &App) {
+    let weak = app.as_weak();
+    thread::spawn(move || {
+        let mut sampler = Sampler::default();
+        let mut history = view::History::default();
+        loop {
+            let status = sampler.sample();
+            let charts = history.push(&status);
+            // Runs the closure on the window's thread. It fails once the
+            // window is closed, and then this thread stops.
+            let sent = weak.upgrade_in_event_loop(move |app| view::apply(&app, &status, &charts));
+            if sent.is_err() {
+                break;
+            }
+            thread::sleep(EVERY);
+        }
+    });
+}
 
-    // Roughly what the real test showed: 30% ≈ 2700 RPM, max ≈ 7900 RPM.
-    let (cpu_rpm, gpu_rpm) = match app.get_fan_mode() {
-        FanMode::Auto => (cpu * 50.0, gpu * 49.0),
-        FanMode::Max => (7898.0, 7384.0),
-        FanMode::Custom => (app.get_cpu_fan() * 79.0, app.get_gpu_fan() * 74.0),
-    };
-    app.set_cpu_rpm(cpu_rpm as i32);
-    app.set_gpu_rpm(gpu_rpm as i32);
+/// For now, buttons only print and show a message. Nothing is changed.
+fn connect_buttons(app: &App) {
+    let control = app.global::<Control>();
+
+    let weak = app.as_weak();
+    control.on_set_mode(move |mode| {
+        println!("Would set performance mode: {mode:?}");
+        notify(&weak, "Changing modes needs the nitro service (next step). Nothing was changed.");
+    });
+
+    let weak = app.as_weak();
+    control.on_set_fan_mode(move |fans| {
+        println!("Would set fans to: {fans:?}");
+        notify(&weak, "Fan control needs the nitro service (next step). Nothing was changed.");
+    });
+
+    control.on_set_fan_speed(|cpu, gpu| println!("Would set fan speed: CPU {cpu}%, GPU {gpu}%"));
+}
+
+/// Shows a message at the bottom of the window for a few seconds.
+fn notify(weak: &slint::Weak<App>, text: &str) {
+    let Some(app) = weak.upgrade() else { return };
+    app.global::<Control>().set_notice(text.into());
+    let weak = weak.clone();
+    Timer::single_shot(Duration::from_secs(4), move || {
+        if let Some(app) = weak.upgrade() {
+            app.global::<Control>().set_notice("".into());
+        }
+    });
 }

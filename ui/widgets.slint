@@ -1,0 +1,498 @@
+// Building blocks for the pages: frames, ring gauges, charts, tiles, buttons.
+
+import { Theme } from "theme.slint";
+
+// A small all-caps heading.
+export component Heading inherits Text {
+    color: Theme.muted;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 2.5px;
+}
+
+// Slanted stripes, the "/////" decoration on frames.
+export component Hatch inherits Rectangle {
+    in property <int> count: 12;
+    in property <color> stripe-color: Theme.frame;
+    width: root.count * 9px;
+    height: 7px;
+    for i in root.count: Path {
+        x: i * 9px;
+        width: 9px;
+        height: 7px;
+        viewbox-width: 9;
+        viewbox-height: 7;
+        commands: "M 4 0 L 8 0 L 4 7 L 0 7 Z";
+        fill: root.stripe-color;
+    }
+}
+
+// A panel with cut corners, a bright corner accent and an optional title.
+export component Frame inherits Rectangle {
+    in property <string> title;
+    in property <length> cut: 18px;
+    property <float> w: root.width / 1px;
+    property <float> h: root.height / 1px;
+    property <float> c: root.cut / 1px;
+
+    Path {
+        width: root.width;
+        height: root.height;
+        viewbox-width: root.w;
+        viewbox-height: root.h;
+        commands: "M \{root.c} 1 L \{root.w - 1} 1 L \{root.w - 1} \{root.h - root.c} L \{root.w - root.c} \{root.h - 1} L 1 \{root.h - 1} L 1 \{root.c} Z";
+        fill: @linear-gradient(180deg, #24100acc 0%, #120604cc 100%);
+        stroke: Theme.frame;
+        stroke-width: 1px;
+    }
+    // Bright edges on the two cut corners.
+    Path {
+        width: root.width;
+        height: root.height;
+        viewbox-width: root.w;
+        viewbox-height: root.h;
+        commands: "M 1 \{root.c + 46} L 1 \{root.c} L \{root.c} 1 L \{root.c + 80} 1 M \{root.w - 1} \{root.h - root.c - 46} L \{root.w - 1} \{root.h - root.c} L \{root.w - root.c} \{root.h - 1} L \{root.w - root.c - 80} \{root.h - 1}";
+        stroke: Theme.orange;
+        stroke-width: 2px;
+    }
+    Hatch {
+        x: root.width - self.width - 28px;
+        y: -3px;
+        stripe-color: #8a3a18;
+    }
+    if root.title != "": Heading {
+        x: root.cut + 12px;
+        y: 16px;
+        text: root.title;
+    }
+    @children
+}
+
+// A round gauge in NitroSense style: a thick arc from amber to red,
+// a ring of ticks around it, and a big number in the middle.
+export component Ring inherits Rectangle {
+    // How full the arc is, from 0 to 1.
+    in property <float> value;
+    in property <string> big;
+    in property <string> unit;
+    in property <string> caption;
+    in property <length> size: 180px;
+    in property <bool> active: true;
+
+    property <float> v: root.active ? max(0.004, min(1.0, root.value)) : 0.004;
+    property <angle> start: 90deg;
+    property <angle> end: root.start + 300deg * root.v;
+    property <float> r: 76;
+
+    min-width: root.size;
+    height: root.size;
+
+    // Everything is drawn in this square, in the middle of the space we get.
+    Rectangle {
+    x: (root.width - root.size) / 2;
+    width: root.size;
+
+    // Ticks around the outside. The ones inside the arc light up.
+    for i in 40: Path {
+        width: root.size;
+        height: root.size;
+        viewbox-width: 200;
+        viewbox-height: 200;
+        stroke: i * 7.5 < 300 * root.v ? #ff6a1fcc : #4a2014;
+        stroke-width: 2px;
+        MoveTo {
+            x: 100 + 90 * cos(root.start + i * 7.5deg);
+            y: 100 + 90 * sin(root.start + i * 7.5deg);
+        }
+        LineTo {
+            x: 100 + 97 * cos(root.start + i * 7.5deg);
+            y: 100 + 97 * sin(root.start + i * 7.5deg);
+        }
+    }
+    // Dark track for the whole arc.
+    Path {
+        width: root.size;
+        height: root.size;
+        viewbox-width: 200;
+        viewbox-height: 200;
+        stroke: #2c130b;
+        stroke-width: root.size * 0.09;
+        MoveTo {
+            x: 100 + root.r * cos(root.start);
+            y: 100 + root.r * sin(root.start);
+        }
+        ArcTo {
+            x: 100 + root.r * cos(root.start + 300deg);
+            y: 100 + root.r * sin(root.start + 300deg);
+            radius-x: root.r;
+            radius-y: root.r;
+            large-arc: true;
+            sweep: true;
+        }
+    }
+    // The value.
+    Path {
+        width: root.size;
+        height: root.size;
+        viewbox-width: 200;
+        viewbox-height: 200;
+        stroke: Theme.heat;
+        stroke-width: root.size * 0.09;
+        MoveTo {
+            x: 100 + root.r * cos(root.start);
+            y: 100 + root.r * sin(root.start);
+        }
+        ArcTo {
+            x: 100 + root.r * cos(root.end);
+            y: 100 + root.r * sin(root.end);
+            radius-x: root.r;
+            radius-y: root.r;
+            large-arc: 300 * root.v > 180;
+            sweep: true;
+        }
+    }
+    // Dark middle.
+    Rectangle {
+        width: root.size * 0.62;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: @radial-gradient(circle, #1c0a06 0%, #0d0403 100%);
+        border-width: 1px;
+        border-color: #3a1a10;
+    }
+    VerticalLayout {
+        alignment: center;
+        spacing: 0px;
+        if root.caption != "": Text {
+            text: root.caption;
+            color: Theme.muted;
+            font-size: root.size * 0.075;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: root.big;
+            color: root.active ? Theme.text : Theme.dim;
+            font-size: root.size * 0.23;
+            font-weight: 700;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: root.unit;
+            color: Theme.muted;
+            font-size: root.size * 0.08;
+            horizontal-alignment: center;
+        }
+    }
+    }
+}
+
+// A small line chart. Rust makes the path from recent readings
+// (x from 0 to 100, y from 0 at the top to 40 at the bottom).
+export component Chart inherits Rectangle {
+    in property <string> line;
+    in property <string> area;
+    in property <brush> line-color: Theme.orange;
+    min-height: 40px;
+    background: #12060466;
+    border-width: 1px;
+    border-color: Theme.line;
+    if root.area != "": Path {
+        width: root.width;
+        height: root.height;
+        viewbox-width: 100;
+        viewbox-height: 40;
+        commands: root.area;
+        fill: @linear-gradient(180deg, #ff6a1f55 0%, #ff6a1f05 100%);
+    }
+    if root.line != "": Path {
+        width: root.width;
+        height: root.height;
+        viewbox-width: 100;
+        viewbox-height: 40;
+        commands: root.line;
+        stroke: root.line-color;
+        stroke-width: 1.5px;
+    }
+}
+
+// A thin progress bar from 0 to 1.
+export component Bar inherits Rectangle {
+    in property <float> value;
+    in property <brush> fill-color: @linear-gradient(90deg, #ffb01f 0%, #ff6a1f 50%, #ff1f2e 100%);
+    height: 8px;
+    border-radius: 2px;
+    background: #2c130b;
+    Rectangle {
+        x: 0;
+        width: parent.width * max(0, min(1, root.value));
+        border-radius: 2px;
+        background: root.fill-color;
+        animate width { duration: 400ms; }
+    }
+}
+
+// A box with a label, a big number and a unit, like NitroSense's monitoring tiles.
+export component Tile inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    in property <string> unit;
+    background: #2e150d;
+    border-width: 1px;
+    border-color: #3d1c11;
+    min-height: 78px;
+    preferred-width: 80px;
+    horizontal-stretch: 1;
+    Text {
+        x: 8px;
+        y: 6px;
+        text: root.label;
+        color: Theme.muted;
+        font-size: 15px;
+    }
+    Text {
+        text: root.value;
+        color: Theme.text;
+        font-size: 28px;
+        font-weight: 700;
+    }
+    Text {
+        x: parent.width - self.width - 8px;
+        y: parent.height - self.height - 4px;
+        text: root.unit;
+        color: Theme.muted;
+        font-size: 13px;
+    }
+}
+
+// "Label .......... value" on one line.
+export component InfoRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> value;
+    in property <color> value-color: Theme.text;
+    spacing: 12px;
+    Text {
+        text: root.label;
+        color: Theme.muted;
+        font-size: 16px;
+        vertical-alignment: center;
+    }
+    Text {
+        text: root.value;
+        color: root.value-color;
+        font-size: 17px;
+        font-weight: 600;
+        horizontal-alignment: right;
+        horizontal-stretch: 1;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+}
+
+// A sidebar card with an orange title and an optional "Details" link.
+export component Card inherits Rectangle {
+    in property <string> title;
+    in property <bool> details: true;
+    callback open-details;
+    background: Theme.panel-raised;
+    border-width: 1px;
+    border-color: #3d1c11;
+
+    VerticalLayout {
+        padding: 14px;
+        padding-top: 10px;
+        spacing: 10px;
+        HorizontalLayout {
+            Text {
+                text: root.title;
+                color: Theme.orange;
+                font-size: 19px;
+                font-weight: 600;
+            }
+            Rectangle { horizontal-stretch: 1; }
+            Hatch { count: 6; y: 8px; stripe-color: #5c2612; }
+        }
+        @children
+        if root.details: Rectangle {
+            height: 30px;
+            border-width: 1px;
+            border-color: transparent;
+            Rectangle {
+                y: 0;
+                height: 2px;
+                background: @linear-gradient(90deg, #ff6a1f 0%, #ff6a1f00 100%);
+            }
+            link := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.open-details(); }
+            }
+            Text {
+                x: parent.width - self.width;
+                y: 9px;
+                text: "Details  →";
+                color: link.has-hover ? Theme.orange : Theme.text;
+                font-size: 15px;
+            }
+        }
+    }
+}
+
+// A tab in the top bar, with an orange line under the open one.
+export component TabButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    callback clicked;
+    min-width: label.preferred-width + 36px;
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    label := Text {
+        text: root.text;
+        color: root.active ? Theme.text : (touch.has-hover ? #e8cfc4 : Theme.muted);
+        font-size: 20px;
+        font-weight: root.active ? 700 : 500;
+        letter-spacing: 1px;
+    }
+    Rectangle {
+        y: parent.height - 4px;
+        height: 4px;
+        width: root.active ? parent.width : 0px;
+        background: Theme.orange;
+        animate width { duration: 200ms; }
+    }
+}
+
+// A button that is either on or off, like the mode buttons.
+export component ChoiceButton inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <string> hint;
+    in property <bool> selected;
+    in property <bool> enabled: true;
+    in property <length> icon-size: 22px;
+    callback clicked;
+
+    min-height: 46px;
+    preferred-width: 100px;
+    horizontal-stretch: 1;
+    background: root.selected ? @linear-gradient(180deg, #ff6a1f40 0%, #ff1f2e26 100%)
+        : (touch.has-hover && root.enabled ? #3a1a10 : #241009);
+    border-width: root.selected ? 2px : 1px;
+    border-color: root.selected ? Theme.orange : #4a2214;
+    opacity: root.enabled ? 1.0 : 0.45;
+    drop-shadow-blur: root.selected ? 16px : 0px;
+    drop-shadow-color: #ff6a1f55;
+    animate background, border-color { duration: 150ms; }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 12px;
+        alignment: root.hint == "" ? center : start;
+        if root.icon != "": Text {
+            text: root.icon;
+            font-family: Theme.icon-font;
+            font-size: root.icon-size;
+            color: root.selected ? Theme.orange : Theme.muted;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.text;
+                color: root.selected ? Theme.text : #dcc3b8;
+                font-size: 18px;
+                font-weight: 700;
+                letter-spacing: 1px;
+            }
+            if root.hint != "": Text {
+                text: root.hint;
+                color: Theme.muted;
+                font-size: 14px;
+            }
+        }
+    }
+}
+
+// A slider for a fan speed in percent. It never goes below `minimum` (30%).
+export component FanSlider inherits VerticalLayout {
+    in property <string> label;
+    in property <bool> active: true;
+    in property <float> minimum: 30;
+    in property <float> maximum: 100;
+    in-out property <float> value: 50;
+    callback changed(float);
+
+    // Turns a mouse position into a whole percent between minimum and maximum.
+    function set-from(x: length) {
+        root.value = max(root.minimum, min(root.maximum,
+            round(root.minimum + (x / track.width) * (root.maximum - root.minimum))));
+        root.changed(root.value);
+    }
+
+    spacing: 8px;
+    alignment: start;
+    vertical-stretch: 0;
+    opacity: root.active ? 1.0 : 0.35;
+
+    HorizontalLayout {
+        Text {
+            text: root.label;
+            color: Theme.text;
+            font-size: 17px;
+            font-weight: 600;
+        }
+        Text {
+            text: round(root.value) + "%";
+            color: Theme.orange;
+            font-size: 17px;
+            font-weight: 700;
+            horizontal-alignment: right;
+        }
+    }
+
+    track := Rectangle {
+        height: 22px;
+        property <float> part: (root.value - root.minimum) / (root.maximum - root.minimum);
+        Rectangle {
+            y: (parent.height - self.height) / 2;
+            height: 6px;
+            background: #2c130b;
+        }
+        Rectangle {
+            x: 0;
+            y: (parent.height - self.height) / 2;
+            width: parent.width * parent.part;
+            height: 6px;
+            background: @linear-gradient(90deg, #ffb01f 0%, #ff6a1f 60%, #ff1f2e 100%);
+        }
+        Rectangle {
+            x: parent.width * parent.part - self.width / 2;
+            width: 14px;
+            height: 22px;
+            background: Theme.text;
+            border-width: 3px;
+            border-color: Theme.orange;
+        }
+        TouchArea {
+            enabled: root.active;
+            mouse-cursor: root.active ? pointer : default;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) {
+                    root.set-from(self.mouse-x);
+                }
+            }
+            moved => {
+                if (self.pressed) {
+                    root.set-from(self.mouse-x);
+                }
+            }
+        }
+    }
+}

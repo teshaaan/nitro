@@ -1,0 +1,136 @@
+// Battery: charge, power, time left, health, and battery modes.
+
+import { Theme, Fmt } from "../theme.slint";
+import { Live } from "../data.slint";
+import { Frame, Ring, Bar, Tile, InfoRow } from "../widgets.slint";
+
+// A battery mode with an on/off switch that can't be used yet.
+component ModeRow inherits Rectangle {
+    in property <string> name;
+    in property <string> about;
+    in property <string> why-not;
+    background: #241009;
+    border-width: 1px;
+    border-color: #4a2214;
+    HorizontalLayout {
+        padding: 16px;
+        spacing: 16px;
+        VerticalLayout {
+            spacing: 4px;
+            alignment: center;
+            horizontal-stretch: 1;
+            Text { text: root.name; color: Theme.text; font-size: 19px; font-weight: 700; }
+            Text { text: root.about; color: Theme.muted; font-size: 15px; wrap: word-wrap; }
+            Text { text: root.why-not; color: Theme.warn; font-size: 14px; wrap: word-wrap; }
+        }
+        // A switch, shown off and greyed out.
+        Rectangle {
+            width: 52px;
+            height: 26px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 13px;
+            background: #3a1a10;
+            opacity: 0.5;
+            Rectangle {
+                x: 3px;
+                width: 20px;
+                height: 20px;
+                border-radius: 10px;
+                background: Theme.muted;
+            }
+        }
+    }
+}
+
+export component BatteryPage inherits HorizontalLayout {
+    padding: 18px;
+    spacing: 18px;
+
+    Frame {
+        title: "BATTERY";
+        width: 420px;
+        VerticalLayout {
+            padding: 24px;
+            padding-top: 52px;
+            spacing: 14px;
+            Ring {
+                size: 280px;
+                value: Live.battery.percent / 100;
+                active: Live.battery.present;
+                caption: "Charge";
+                big: Live.battery.present ? round(Live.battery.percent) : "--";
+                unit: "%";
+            }
+            Text {
+                text: Live.battery.present ? Live.battery.status : "No battery found";
+                color: Live.battery.plugged ? Theme.good : Theme.text;
+                font-size: 24px;
+                font-weight: 700;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: Live.battery.time-text;
+                color: Theme.muted;
+                font-size: 17px;
+                horizontal-alignment: center;
+            }
+            Rectangle { vertical-stretch: 1; }
+            InfoRow { label: "Charger"; value: Live.battery.plugged ? "Plugged in" : "Not plugged in"; }
+            InfoRow { label: "Battery"; value: Live.battery.model; }
+        }
+    }
+
+    VerticalLayout {
+        spacing: 18px;
+        horizontal-stretch: 1;
+
+        Frame {
+            title: "DETAILS";
+            height: 290px;
+            VerticalLayout {
+                padding: 22px;
+                padding-top: 50px;
+                spacing: 10px;
+                HorizontalLayout {
+                    spacing: 10px;
+                    Tile { label: "Power"; value: Fmt.one(Live.battery.watts); unit: "W"; }
+                    Tile { label: "Health"; value: Fmt.whole(Live.battery.health); unit: "%"; }
+                    Tile { label: "Cycles"; value: Live.battery.cycles >= 0 ? Live.battery.cycles : "--"; unit: "times"; }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Tile { label: "Holds now"; value: Live.battery.full-mah; unit: "mAh"; }
+                    Tile { label: "When new"; value: Live.battery.design-mah; unit: "mAh"; }
+                    Tile { label: "Charge"; value: Fmt.whole(Live.battery.percent); unit: "%"; }
+                }
+                Text {
+                    text: "Health is how much the battery holds now compared with when it was new.";
+                    color: Theme.muted;
+                    font-size: 14px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        Frame {
+            title: "BATTERY MODES";
+            vertical-stretch: 1;
+            VerticalLayout {
+                padding: 22px;
+                padding-top: 50px;
+                spacing: 12px;
+                ModeRow {
+                    name: "Health mode (charge limit 80%)";
+                    about: "Stops charging at 80% to keep the battery healthy when you're mostly plugged in.";
+                    why-not: "Not available yet: the kernel driver has no charge limit for this laptop. We'll look at adding it, like the fan fix.";
+                }
+                ModeRow {
+                    name: "Eco on battery";
+                    about: "Switches to Eco mode when you unplug, and back when you plug in.";
+                    why-not: "Coming with the nitro service (the next step).";
+                }
+                Rectangle { vertical-stretch: 1; }
+            }
+        }
+    }
+}
