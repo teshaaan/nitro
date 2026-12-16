@@ -22,7 +22,7 @@ export component MonitorPage inherits HorizontalLayout {
         }
         Meter { value: Live.cpu.usage / 100; }
         Chart { height: 110px; line: Live.cpu.chart-line; area: Live.cpu.chart-area; }
-        Label { text: "Load over the last minute"; }
+        Label { text: "Last minute, peak " + Fmt.whole(Live.cpu.peak) + "%"; }
         Readout { label: "Average clock"; value: Fmt.whole(Live.cpu.mhz) + " MHz"; }
         Readout { label: "Temperature"; value: Fmt.whole(Live.temps.cpu) + " °C"; }
         Readout { label: "Threads"; value: Live.cpu.threads; }
@@ -42,7 +42,7 @@ export component MonitorPage inherits HorizontalLayout {
         }
         Meter { value: Live.mem.percent / 100; }
         Chart { height: 110px; line: Live.mem.chart-line; area: Live.mem.chart-area; }
-        Label { text: "Use over the last minute"; }
+        Label { text: "Last minute, peak " + Fmt.whole(Live.mem.peak) + "%"; }
         Readout { label: "Available"; value: Fmt.one(Live.mem.available-gb) + " GB"; }
         Readout { label: "Swap in use"; value: Fmt.one(Live.mem.swap-used-gb) + " of " + Fmt.one(Live.mem.swap-total-gb) + " GB"; }
         Readout { label: "RAM temperature"; value: Fmt.whole(Live.temps.ram) + " °C"; }

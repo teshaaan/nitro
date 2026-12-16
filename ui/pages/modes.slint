@@ -7,8 +7,8 @@ import { Label, Section, Figure, Gauge, Slant, FanSlider, Readout } from "../wid
 export component ModesPage inherits VerticalLayout {
     // The fan setting picked here. It starts as what the laptop is doing.
     property <FanMode> picked: Control.fan-mode;
-    property <float> cpu-fan: 50;
-    property <float> gpu-fan: 50;
+    property <float> cpu-fan: Control.cpu-fan-setting;
+    property <float> gpu-fan: Control.gpu-fan-setting;
 
     padding: 28px;
     padding-top: 22px;
@@ -79,20 +79,26 @@ export component ModesPage inherits VerticalLayout {
                     text: f.name;
                     enabled: Live.fans.available;
                     selected: root.picked == f.mode;
-                    clicked => { root.picked = f.mode; Control.set-fan-mode(f.mode); }
+                    clicked => { root.picked = f.mode; Control.set-fans(f.mode, root.cpu-fan, root.gpu-fan); }
                 }
             }
             FanSlider {
                 label: "CPU fan speed";
                 active: Live.fans.available && root.picked == FanMode.custom;
                 value <=> root.cpu-fan;
-                changed => { Control.set-fan-speed(root.cpu-fan, root.gpu-fan); }
+                changed => { Control.set-fans(FanMode.custom, root.cpu-fan, root.gpu-fan); }
             }
             FanSlider {
                 label: "GPU fan speed";
                 active: Live.fans.available && root.picked == FanMode.custom;
                 value <=> root.gpu-fan;
-                changed => { Control.set-fan-speed(root.cpu-fan, root.gpu-fan); }
+                changed => { Control.set-fans(FanMode.custom, root.cpu-fan, root.gpu-fan); }
+            }
+            if !Control.service-running: Text {
+                text: "The NitroSense service isn't running, so changes can't be made. Install it with ./install.sh.";
+                color: Theme.amber;
+                font-size: Theme.body;
+                wrap: word-wrap;
             }
             Text {
                 text: !Live.fans.available

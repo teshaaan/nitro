@@ -14,11 +14,13 @@ use crate::{App, BatInfo, Control, CpuInfo, Fans, FanMode, IntelInfo, Live, MemI
 /// How many readings the charts show (one per second, so one minute).
 const HISTORY: usize = 60;
 
-/// A chart as two Slint path strings: the line, and the filled area under it.
+/// A chart as two Slint path strings (the line, and the filled area under
+/// it), plus the highest value in it.
 #[derive(Default, Clone)]
 pub struct ChartPaths {
     pub line: String,
     pub area: String,
+    pub peak: f32,
 }
 
 /// The last minute of readings, for the charts.
@@ -71,7 +73,8 @@ pub fn chart(values: &VecDeque<f32>) -> ChartPaths {
         .collect();
     let line = format!("M {}", points.join(" L "));
     let area = format!("{line} L 100 40 L {start:.1} 40 Z");
-    ChartPaths { line, area }
+    let peak = values.iter().copied().fold(0.0, f32::max);
+    ChartPaths { line, area, peak }
 }
 
 /// Usage of whichever GPU is working: NVIDIA if it's awake, else Intel.
@@ -85,6 +88,26 @@ fn gpu_usage(status: &Status) -> Option<f32> {
 // Missing readings become -1, which the window shows as "--".
 fn or_missing(value: Option<f32>) -> f32 {
     value.unwrap_or(-1.0)
+}
+
+/// The window's mode buttons to the kernel's mode names (the reverse of `perf_mode`).
+pub fn kernel_mode(mode: PerfMode) -> Mode {
+    match mode {
+        PerfMode::Eco => Mode::LowPower,
+        PerfMode::Quiet => Mode::Quiet,
+        PerfMode::Balanced => Mode::Balanced,
+        PerfMode::Performance => Mode::BalancedPerformance,
+    }
+}
+
+/// The name the window shows for a mode.
+pub fn mode_label(mode: Mode) -> &'static str {
+    match perf_mode(mode) {
+        PerfMode::Eco => "Eco",
+        PerfMode::Quiet => "Quiet",
+        PerfMode::Balanced => "Balanced",
+        PerfMode::Performance => "Performance",
+    }
 }
 
 pub fn perf_mode(mode: Mode) -> PerfMode {
@@ -164,6 +187,7 @@ pub fn apply(app: &App, status: &Status, charts: &Charts) {
         threads: nitro::cpu::thread_count() as i32,
         chart_line: charts.cpu.line.clone().into(),
         chart_area: charts.cpu.area.clone().into(),
+        peak: charts.cpu.peak,
     });
 
     if let Some(m) = status.memory {
@@ -176,6 +200,7 @@ pub fn apply(app: &App, status: &Status, charts: &Charts) {
             swap_total_gb: kb_to_gb(m.swap_total_kb),
             chart_line: charts.mem.line.clone().into(),
             chart_area: charts.mem.area.clone().into(),
+            peak: charts.mem.peak,
         });
     }
 
@@ -216,6 +241,7 @@ pub fn apply(app: &App, status: &Status, charts: &Charts) {
     live.set_gpu_usage(or_missing(gpu_usage(status)));
     live.set_gpu_chart_line(charts.gpu.line.clone().into());
     live.set_gpu_chart_area(charts.gpu.area.clone().into());
+    live.set_gpu_peak(charts.gpu.peak);
 
     let control = app.global::<Control>();
     control.set_mode_known(s.mode.is_some());
@@ -224,6 +250,13 @@ pub fn apply(app: &App, status: &Status, charts: &Charts) {
     }
     if let Some(fans) = s.fan_mode {
         control.set_fan_mode(fan_mode(fans));
+        // The custom speed only means something in Custom mode (it reads 0 in Auto).
+        if fans == sensors::FanMode::Custom
+            && let (Some(cpu), Some(gpu)) = (s.cpu_fan_percent, s.gpu_fan_percent)
+        {
+            control.set_cpu_fan_setting(cpu.into());
+            control.set_gpu_fan_setting(gpu.into());
+        }
     }
 }
 

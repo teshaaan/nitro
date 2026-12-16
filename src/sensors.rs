@@ -71,6 +71,9 @@ pub struct Sensors {
     pub mode: Option<Mode>,
     /// `None` when the patched driver isn't loaded (no pwm files).
     pub fan_mode: Option<FanMode>,
+    /// The fans' custom speed setting, in percent.
+    pub cpu_fan_percent: Option<u8>,
+    pub gpu_fan_percent: Option<u8>,
 }
 
 pub fn read() -> Sensors {
@@ -96,6 +99,9 @@ pub fn read() -> Sensors {
         sensors.cpu_fan_rpm = read_number(acer.join("fan1_input"));
         sensors.gpu_fan_rpm = read_number(acer.join("fan2_input"));
         sensors.fan_mode = read_number(acer.join("pwm1_enable")).and_then(FanMode::from_enable);
+        let percent = |file: &str| read_number::<u8>(acer.join(file)).map(crate::control::pwm_to_percent);
+        sensors.cpu_fan_percent = percent("pwm1");
+        sensors.gpu_fan_percent = percent("pwm2");
     }
     sensors
 }

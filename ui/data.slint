@@ -24,6 +24,8 @@ export struct CpuInfo {
     // Path commands for the usage chart, made in Rust from the last minute.
     chart-line: string,
     chart-area: string,
+    // The highest reading in the chart.
+    peak: float,
 }
 
 export struct MemInfo {
@@ -35,6 +37,7 @@ export struct MemInfo {
     swap-total-gb: float,
     chart-line: string,
     chart-area: string,
+    peak: float,
 }
 
 export struct BatInfo {
@@ -85,6 +88,7 @@ export global Live {
     in property <float> gpu-usage;
     in property <string> gpu-chart-line;
     in property <string> gpu-chart-area;
+    in property <float> gpu-peak;
 }
 
 export enum PerfMode { eco, quiet, balanced, performance }
@@ -95,13 +99,19 @@ export global Control {
     in property <PerfMode> mode: PerfMode.balanced;
     in property <bool> mode-known: false;
     in property <FanMode> fan-mode: FanMode.auto;
+    // The fans' custom speed setting, in percent (what the sliders start at).
+    in property <float> cpu-fan-setting: 50;
+    in property <float> gpu-fan-setting: 50;
+    // Whether nitrod, the service that makes changes, is running.
+    in property <bool> service-running: true;
 
     // A short message shown at the bottom of the window.
     in property <string> notice;
 
+    // Ask for a change. Rust sends it to nitrod.
     callback set-mode(PerfMode);
-    callback set-fan-mode(FanMode);
-    callback set-fan-speed(float, float);
+    // Fan mode, and the CPU and GPU fan speed in percent (used for Custom).
+    callback set-fans(FanMode, float, float);
 
     public pure function mode-name(mode: PerfMode) -> string {
         return mode == PerfMode.eco ? "Eco"
