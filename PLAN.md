@@ -146,7 +146,9 @@ Omarchy, published on GitHub. It should be impressive, not just a basic tool:
       acer-wmi.c and patches it, or falls back to the bundled copy. It also
       removes the `predator_v4` option (backed up as
       `acer-wmi.conf.nitro-backup`).
-- [ ] You run `driver/install-dkms.sh` and check that it survives a reboot.
+- [x] You ran `driver/install-dkms.sh`: the DKMS driver loads and fan control
+      works (2026-12-16, after fixing the build with a `Kbuild` file).
+- [ ] Check that it survives a reboot.
 - [ ] Reply in the upstream thread with the test results
       (a real kernel contribution, which would be good for the README).
 - [x] ~~If it doesn't work: fall back to modes-only~~ (not needed).
@@ -205,7 +207,8 @@ Omarchy, published on GitHub. It should be impressive, not just a basic tool:
 - [x] Safety: fans go back to auto when nitrod starts and stops, on SIGTERM
       and Ctrl+C, on a panic, and (ExecStopPost) after any crash.
 - [x] systemd service, D-Bus policy and `install.sh` / `uninstall.sh`.
-- [ ] You run `./install.sh` and we test the buttons for real.
+- [x] Installed with `./install.sh`. Modes and fans work from the app and
+      the `nitro` command (2026-12-16).
 - [ ] A config file (`/etc/nitro/config.toml`) for saved curves and the default mode.
 
 ### Phase 4: Waybar button and quick panel
