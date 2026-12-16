@@ -206,6 +206,8 @@ Omarchy, published on GitHub. It should be impressive, not just a basic tool:
 - [x] Safety: fans go back to auto when nitrod starts and stops, on SIGTERM
       and Ctrl+C, on a panic, and (ExecStopPost) after any crash.
 - [x] systemd service, D-Bus policy and `install.sh` / `uninstall.sh`.
+- [x] Locked-down service (no capabilities, devices or network) tested:
+      modes and fans still work (2026-12-16).
 - [x] Installed with `./install.sh`. Modes and fans work from the app and
       the `nitro` command (2026-12-16).
 - [ ] A config file (`/etc/nitro/config.toml`) for saved curves and the default mode.
