@@ -1,11 +1,77 @@
-// `cargo run`: prints everything the nitro library can read, once.
+// The `nitro` command.
+//   nitro                    print every reading once
+//   nitro mode quiet         change the performance mode
+//   nitro fans auto|max      let the laptop control the fans, or run them flat out
+//   nitro fans 60 [70]       custom speed in percent for the CPU [and GPU] fan
+// Changes go through nitrod, the service that runs as root.
 
+use std::process::ExitCode;
 use std::thread::sleep;
 use std::time::Duration;
 
+use nitro::Sampler;
+use nitro::control::{FanSetting, MIN_FAN_PERCENT};
 use nitro::gpu::Nvidia;
 use nitro::memory::kb_to_gb;
-use nitro::Sampler;
+use nitro::sensors::Mode;
+use nitro::service::{self, Request};
+
+const USAGE: &str = "Usage:
+  nitro                    print every reading
+  nitro mode <name>        eco, quiet, balanced or performance
+  nitro fans auto          the laptop controls the fans
+  nitro fans max           both fans at full speed
+  nitro fans <cpu> [gpu]   custom speed in percent (30-100)";
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    // A Vec<String> can't be matched against "text" directly, so make a
+    // list of &str first.
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let request = match args.as_slice() {
+        [] => {
+            print_status();
+            return ExitCode::SUCCESS;
+        }
+        ["mode", name] => parse_mode(name).map(Request::Mode),
+        ["fans", "auto"] => Ok(Request::Fans(FanSetting::Auto)),
+        ["fans", "max"] => Ok(Request::Fans(FanSetting::Max)),
+        ["fans", cpu] => parse_percent(cpu).map(|cpu| Request::Fans(FanSetting::Custom { cpu, gpu: cpu })),
+        ["fans", cpu, gpu] => parse_percent(cpu)
+            .and_then(|cpu| Ok(Request::Fans(FanSetting::Custom { cpu, gpu: parse_percent(gpu)? }))),
+        ["help" | "-h" | "--help"] => {
+            println!("{USAGE}");
+            return ExitCode::SUCCESS;
+        }
+        _ => Err(USAGE.to_string()),
+    };
+
+    match request.and_then(service::send) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("{error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// Takes the names the app shows (eco, performance) and the kernel's names.
+fn parse_mode(name: &str) -> Result<Mode, String> {
+    match name {
+        "eco" => Ok(Mode::LowPower),
+        "performance" => Ok(Mode::BalancedPerformance),
+        other => Mode::from_kernel_name(other)
+            .ok_or_else(|| format!("Unknown mode: {other}. Use eco, quiet, balanced or performance.")),
+    }
+}
+
+fn parse_percent(text: &str) -> Result<u8, String> {
+    let percent: u8 = text.trim_end_matches('%').parse().map_err(|_| format!("Not a percent: {text}"))?;
+    if !(MIN_FAN_PERCENT..=100).contains(&percent) {
+        return Err(format!("Fan speed must be {MIN_FAN_PERCENT}-100%, not {percent}%."));
+    }
+    Ok(percent)
+}
 
 // Shows an optional number, or "--" when it's missing.
 fn show(value: Option<f32>, unit: &str) -> String {
@@ -15,7 +81,7 @@ fn show(value: Option<f32>, unit: &str) -> String {
     }
 }
 
-fn main() {
+fn print_status() {
     let mut sampler = Sampler::default();
     sampler.sample(); // CPU and Intel GPU usage need two readings...
     sleep(Duration::from_millis(500)); // ...taken a moment apart.
