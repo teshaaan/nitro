@@ -1,26 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-140 -40 926 1139">
   <!--
     Nitro logo: two interlocking pieces, each the other turned upside down.
-    Traced from the original artwork, then given a chrome finish,
-    a light edge and a soft red glow.
+    Traced from the original artwork (white), with a soft red glow behind.
   -->
   <defs>
     <path id="left" d="M0 0 L458 438 L458 622 L134 313 L134 732 L0 865 Z"/>
     <path id="right" d="M646 194 L646 1059 L188 621 L188 437 L512 746 L512 327 Z"/>
 
-    <!-- Chrome: bright, a dark band through the middle, bright again. -->
-    <linearGradient id="chrome" x1="0" y1="0" x2="0.55" y2="1">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="0.38" stop-color="#e4e1e3"/>
-      <stop offset="0.5" stop-color="#8d8790"/>
-      <stop offset="0.56" stop-color="#f2eff1"/>
-      <stop offset="1" stop-color="#b9b3b8"/>
-    </linearGradient>
-    <!-- A light shine across the top-left of each piece. -->
-    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/>
-      <stop offset="0.35" stop-color="#ffffff" stop-opacity="0"/>
-    </linearGradient>
     <filter id="glow" x="-40%" y="-30%" width="180%" height="160%">
       <feGaussianBlur stdDeviation="46"/>
     </filter>
@@ -31,17 +17,8 @@
     <use href="#left"/>
     <use href="#right"/>
   </g>
-  <!-- The chrome pieces. -->
-  <g fill="url(#chrome)">
-    <use href="#left"/>
-    <use href="#right"/>
-  </g>
-  <g fill="url(#shine)" opacity="0.6">
-    <use href="#left"/>
-    <use href="#right"/>
-  </g>
-  <!-- A thin warm edge so the shape reads against the glow. -->
-  <g fill="none" stroke="#ffd6dc" stroke-opacity="0.55" stroke-width="5" stroke-linejoin="round">
+  <!-- The white pieces, as in the original artwork. -->
+  <g fill="#ffffff">
     <use href="#left"/>
     <use href="#right"/>
   </g>

@@ -1,13 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 666 1079">
   <!-- The Nitro logo for small sizes (window icon, top bar): no glow. -->
-  <defs>
-    <linearGradient id="chrome" x1="0" y1="0" x2="0.55" y2="1">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="0.45" stop-color="#e7e3e5"/>
-      <stop offset="1" stop-color="#a9a2a7"/>
-    </linearGradient>
-  </defs>
-  <g fill="url(#chrome)">
+  <g fill="#ffffff">
     <path d="M0 0 L458 438 L458 622 L134 313 L134 732 L0 865 Z"/>
     <path d="M646 194 L646 1059 L188 621 L188 437 L512 746 L512 327 Z"/>
   </g>
