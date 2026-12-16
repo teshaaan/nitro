@@ -176,7 +176,7 @@ export component Meter inherits Rectangle {
     @children
 }
 
-// A smooth arc gauge with fine ticks, a glowing value arc and a hot tip.
+// A smooth arc gauge with fine ticks and a glowing value arc.
 // It draws itself in a square of `size`, centred in the space it's given.
 export component Gauge inherits Rectangle {
     in property <float> value;
@@ -194,8 +194,6 @@ export component Gauge inherits Rectangle {
     property <angle> end: root.start + root.span * root.v;
     property <bool> large: 270 * root.v > 180;
     property <color> c: Theme.heat(root.v);
-    // Pixels per viewbox unit.
-    property <length> k: root.size / 200;
 
     Rectangle {
         x: (root.width - root.size) / 2;
@@ -305,17 +303,6 @@ export component Gauge inherits Rectangle {
                 sweep: true;
             }
         }
-        // The hot tip at the end of the value.
-        if root.active: Rectangle {
-            x: (100 + root.radius * cos(root.end)) * root.k - self.width / 2;
-            y: (100 + root.radius * sin(root.end)) * root.k - self.height / 2;
-            width: root.thickness * 0.8;
-            height: self.width;
-            border-radius: self.width / 2;
-            background: root.c.mix(#ffffff, 0.55);
-            drop-shadow-blur: root.thickness * 1.8;
-            drop-shadow-color: root.c;
-        }
         @children
     }
 }
@@ -403,6 +390,19 @@ component SlantShape inherits Path {
     commands: "M \{root.skew + root.inset} \{root.inset} L \{root.w - root.inset} \{root.inset} L \{root.w - root.skew - root.inset} \{root.h - root.inset} L \{root.inset} \{root.h - root.inset} Z";
 }
 
+// The top half of a slanted shape, for the glossy shine. It follows the same
+// slant, so its edges line up with the shape under it.
+component SlantGloss inherits Path {
+    in property <float> w;
+    in property <float> h;
+    in property <float> skew;
+    property <float> i: 2;
+    viewbox-width: root.w;
+    viewbox-height: root.h;
+    commands: "M \{root.skew + root.i} \{root.i} L \{root.w - root.i} \{root.i} L \{root.w - root.skew / 2 - root.i} \{root.h / 2} L \{root.skew / 2 + root.i} \{root.h / 2} Z";
+    fill: @linear-gradient(180deg, #ffffff38 0%, #ffffff00 100%);
+}
+
 // A slanted button. Selected: glowing red with a glossy top.
 export component Slant inherits Rectangle {
     in property <string> text;
@@ -446,14 +446,12 @@ export component Slant inherits Rectangle {
         stroke-width: 1px;
     }
     // Gloss on the top half.
-    SlantShape {
+    SlantGloss {
         width: root.width;
-        height: root.height * 0.48;
+        height: root.height;
         w: root.w;
-        h: root.h * 0.48;
-        skew: root.skew * 0.48;
-        inset: 2;
-        fill: @linear-gradient(180deg, #ffffff38 0%, #ffffff00 100%);
+        h: root.h;
+        skew: root.skew;
         opacity: root.selected ? 1 : 0.25;
     }
     touch := TouchArea {
@@ -531,13 +529,12 @@ export component Tab inherits Rectangle {
         skew: 14;
         fill: @linear-gradient(180deg, #ff3d58 0%, #e0102e 55%, #a3001a 100%);
     }
-    if root.active: SlantShape {
+    if root.active: SlantGloss {
         width: root.width;
-        height: root.height * 0.5;
+        height: root.height;
         w: root.w;
-        h: root.h * 0.5;
-        skew: 7;
-        fill: @linear-gradient(180deg, #ffffff40 0%, #ffffff00 100%);
+        h: root.h;
+        skew: 14;
     }
     touch := TouchArea {
         mouse-cursor: pointer;
