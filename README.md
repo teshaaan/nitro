@@ -120,5 +120,7 @@ Build and test: `cargo build`, `cargo clippy --all-targets && cargo test`.
   for this laptop.
 - Not made by or affiliated with Acer. NitroSense is Acer's name for its
   Windows app. The logo here is this project's own.
+- License: MIT (see `LICENSE`). The driver patch in `driver/` changes Linux
+  kernel code, so it is GPL-2.0, like the kernel.
 - Font: [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch),
   SIL Open Font License (`ui/fonts/OFL.txt`).
