@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Nitro's own logo: an angular "N" made of three sharp pieces. -->
+  <defs>
+    <linearGradient id="red" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff4d5e"/>
+      <stop offset="1" stop-color="#c3101f"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#red)">
+    <polygon points="8,58 8,16 19,6 19,48"/>
+    <polygon points="22,6 34,6 46,30 46,52"/>
+    <polygon points="45,16 56,6 56,48 45,58"/>
+  </g>
+</svg>

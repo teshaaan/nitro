@@ -2,5 +2,11 @@
 name = "nitro"
 version = "0.1.0"
 edition = "2024"
+default-run = "nitro"
 
 [dependencies]
+png = "0.18.1"
+slint = { version = "1.19", features = ["renderer-software"] }
+
+[build-dependencies]
+slint-build = "1.19"
