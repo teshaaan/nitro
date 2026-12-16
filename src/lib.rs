@@ -1,8 +1,10 @@
-// nitro: reads the laptop's sensors, battery, CPU, RAM and GPUs.
-// This part never writes anything. Changing modes and fans will live in
-// the nitrod service, which runs as root.
+// nitro: reads the laptop's sensors, battery, CPU, RAM and GPUs, and (in
+// `control`) changes the mode and fans. Only `control` writes, and only the
+// nitrod service (running as root) uses it. `service` is how the app and the
+// command line talk to nitrod.
 
 pub mod battery;
+pub mod control;
 pub mod cpu;
 pub mod gpu;
 pub mod memory;
