@@ -9,6 +9,7 @@ pub mod cpu;
 pub mod gpu;
 pub mod memory;
 pub mod sensors;
+pub mod service;
 mod sysfs;
 
 /// One full reading of everything.
