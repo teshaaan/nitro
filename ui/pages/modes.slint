@@ -2,7 +2,7 @@
 
 import { Theme, Fmt } from "../theme.slint";
 import { Live, Control, PerfMode, FanMode } from "../data.slint";
-import { Label, Section, Figure, Tach, Slant, FanSlider, Readout } from "../widgets.slint";
+import { Label, Section, Figure, Gauge, Slant, FanSlider, Readout } from "../widgets.slint";
 
 export component ModesPage inherits VerticalLayout {
     // The fan setting picked here. It starts as what the laptop is doing.
@@ -44,16 +44,17 @@ export component ModesPage inherits VerticalLayout {
         ]: VerticalLayout {
             horizontal-stretch: 1;
             spacing: 4px;
-            Tach {
+            Gauge {
                 vertical-stretch: 1;
-                size: min(self.width, self.height);
-                segments: 56;
+                size: min(self.width, self.height) * 0.92;
+                thickness: 16px;
+                radius: 80;
                 // About 8000 rpm is the most these fans do.
                 value: fan.rpm / 8000;
                 VerticalLayout {
                     alignment: center;
                     Label { text: fan.name; horizontal-alignment: center; font-size: Theme.body; }
-                    Figure { alignment: center; value: fan.rpm; size: Theme.figure * 1.3; }
+                    Figure { centred: true; value: fan.rpm; size: Theme.figure * 1.3; fill: Theme.heat-shine(fan.rpm / 8000); }
                     Label { text: "rpm"; horizontal-alignment: center; }
                 }
             }

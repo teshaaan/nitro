@@ -86,7 +86,17 @@ Omarchy, published on GitHub. It should be impressive, not just a basic tool:
     `#ff6a00` -> nitro red `#ff1a3c`, on true black with carbon fibre.
   - Font: Chakra Petch (SIL OFL, cut corners like the logo). Big numbers
     are bold italic, leaning forward like a speedometer.
-  - Slanted buttons and tabs, slanted LED bars, few boxes.
+  - Slanted buttons and tabs, few boxes.
+- [x] Third pass (2026-12-16): the second still felt plain and too crisp.
+  - New logo: the user's two-piece "N", traced into `ui/logo.svg` with a
+    chrome finish and a soft red glow (blur filter). `ui/logo-small.svg` is
+    the same shape without the glow, for the window icon and top bar.
+  - Smooth glowing arcs (`Gauge`) and bars (`Meter`) replace the LED
+    segments: each has a soft bloom (the shape drawn again wider and
+    fainter), a glossy highlight and a hot tip.
+  - Chrome gradient on titles and white numbers; heat numbers are shiny
+    (lighter on top). Selected buttons and tabs glow, with a glossy top.
+  - Battery page: a glass battery capsule with a glowing charge.
   Four tabs:
   - **Home:** GPU clock ring, GPU/CPU usage charts, logo and current mode,
     temperature rings (GPU, CPU, system), sidebar with status, monitoring

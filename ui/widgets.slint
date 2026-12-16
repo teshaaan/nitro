@@ -1,5 +1,7 @@
 // Building blocks for the pages.
-// Shapes lean forward like the logo; heat and load use Theme.heat().
+//
+// Glow is done the simple way: draw a shape again behind itself, wider and
+// fainter (a "bloom"), or give a Rectangle a coloured drop shadow.
 
 import { Theme } from "theme.slint";
 
@@ -10,25 +12,39 @@ export component Label inherits Text {
     font-weight: 500;
 }
 
-// A section title with a slanted red marker in front and a rule after it.
+// A section title in chrome, with a glowing slanted marker in front.
 export component Section inherits HorizontalLayout {
     in property <string> text;
     spacing: 12px;
-    height: 30px;
-    Path {
-        width: 16px;
-        height: 18px;
-        y: 6px;
-        viewbox-width: 16;
-        viewbox-height: 18;
-        commands: "M 7 0 L 16 0 L 9 18 L 0 18 Z";
-        fill: Theme.nitro;
+    height: 32px;
+    Rectangle {
+        width: 14px;
+        // The glow under the marker.
+        Rectangle {
+            x: 3px;
+            y: 9px;
+            width: 8px;
+            height: 14px;
+            background: Theme.nitro;
+            drop-shadow-blur: 12px;
+            drop-shadow-color: #ff1a3cc0;
+        }
+        Path {
+            y: 7px;
+            width: 14px;
+            height: 18px;
+            viewbox-width: 14;
+            viewbox-height: 18;
+            commands: "M 6 0 L 14 0 L 8 18 L 0 18 Z";
+            fill: @linear-gradient(180deg, #ff5c72 0%, #ff1a3c 60%, #c4001f 100%);
+        }
     }
     Text {
         text: root.text;
-        color: Theme.bone;
+        color: Theme.chrome;
         font-size: Theme.title;
-        font-weight: 600;
+        font-weight: 700;
+        font-italic: true;
         vertical-alignment: center;
     }
     Rectangle {
@@ -36,110 +52,276 @@ export component Section inherits HorizontalLayout {
         Rectangle {
             y: parent.height / 2;
             height: 1px;
-            background: @linear-gradient(90deg, Theme.rule 0%, #00000000 100%);
+            background: @linear-gradient(90deg, #ff1a3c66 0%, #2a1f1e 30%, #00000000 100%);
         }
     }
 }
 
 // A big number that leans forward, with a small unit after it.
-export component Figure inherits HorizontalLayout {
+// `glow` puts a soft halo of that colour behind the number.
+export component Figure inherits Rectangle {
     in property <string> value;
     in property <string> unit;
     in property <length> size: Theme.figure;
-    in property <color> color: Theme.bone;
-    spacing: 4px;
-    alignment: start;
-    Text {
-        text: root.value;
-        color: root.color;
-        font-size: root.size;
-        font-weight: 700;
-        font-italic: true;
-        vertical-alignment: bottom;
+    in property <brush> fill: Theme.chrome;
+    in property <color> glow: transparent;
+    in property <bool> centred: false;
+
+    // The halo. Placed by x and y, so it doesn't change the layout.
+    if root.glow != transparent: Rectangle {
+        x: (root.width - self.width) / 2;
+        y: -root.size * 0.25;
+        width: root.width + root.size;
+        height: root.height + root.size * 0.5;
+        border-radius: self.height / 2;
+        background: @radial-gradient(circle, root.glow.with-alpha(0.32) 0%, root.glow.with-alpha(0.08) 45%, #00000000 70%);
     }
-    // The unit sits near the big number's baseline.
-    if root.unit != "": VerticalLayout {
-        alignment: end;
-        padding-bottom: root.size * 0.12;
+    HorizontalLayout {
+        spacing: 4px;
+        alignment: root.centred ? center : start;
         Text {
-            text: root.unit;
-            color: Theme.ash;
-            font-size: max(Theme.body, root.size * 0.32);
-            font-weight: 600;
+            text: root.value;
+            color: root.fill;
+            font-size: root.size;
+            font-weight: 700;
             font-italic: true;
+            vertical-alignment: bottom;
+        }
+        // The unit sits near the big number's baseline.
+        if root.unit != "": VerticalLayout {
+            alignment: end;
+            padding-bottom: root.size * 0.12;
+            Text {
+                text: root.unit;
+                color: Theme.ash;
+                font-size: max(Theme.body, root.size * 0.3);
+                font-weight: 600;
+                font-italic: true;
+            }
         }
     }
 }
 
-// A row of slanted LED segments that light up from the left.
-export component SegBar inherits Rectangle {
-    // How much is lit, from 0 to 1.
+// A smooth bar with a glowing fill, a glossy top and a hot tip.
+export component Meter inherits Rectangle {
+    // How full, from 0 to 1.
     in property <float> value;
-    in property <int> segments: 24;
-    // When true, colours follow the heat scale; otherwise `lit` is used.
+    // When true, the colour follows the heat scale; otherwise `lit` is used.
     in property <bool> heat: true;
     in property <color> lit: Theme.nitro;
-    // Segments below this point (0-1) are shown as "not allowed" (for the 30% floor).
+    // Below this point (0-1) is marked as "not allowed" (for the 30% fan floor).
     in property <float> floor: 0;
-    height: 16px;
-    property <length> step: root.width / root.segments;
-    // How far each segment leans. Capped so wide bars get solid blocks, not thin slashes.
-    property <float> skew: min(root.height / 1px * 0.45, (root.step - 3px) / 1px * 0.3);
-    for i in root.segments: Path {
-        x: i * root.step;
-        width: root.step - 3px;
-        height: root.height;
-        viewbox-width: self.width / 1px;
-        viewbox-height: root.height / 1px;
-        commands: "M \{root.skew} 0 L \{self.width / 1px} 0 L \{self.width / 1px - root.skew} \{root.height / 1px} L 0 \{root.height / 1px} Z";
-        fill: (i + 0.5) / root.segments <= root.value
-            ? (root.heat ? Theme.heat(i / root.segments) : root.lit)
-            : ((i + 0.5) / root.segments < root.floor ? #1a1212 : Theme.smoke);
+    height: 10px;
+
+    property <float> v: max(0, min(1, root.value));
+    animate v { duration: 600ms; easing: ease-out; }
+    property <color> c: root.heat ? Theme.heat(root.v) : root.lit;
+    property <length> fill-width: max(root.height, root.width * root.v);
+    property <float> shown: root.v > 0.003 ? 1 : 0;
+
+    // Track.
+    Rectangle {
+        border-radius: root.height / 2;
+        background: Theme.track;
+        border-width: 1px;
+        border-color: #ffffff0a;
     }
+    // The blocked zone below the floor, and a mark where it ends.
+    if root.floor > 0: Rectangle {
+        x: 0;
+        width: root.width * root.floor;
+        border-radius: root.height / 2;
+        background: #00000099;
+    }
+    if root.floor > 0: Rectangle {
+        x: root.width * root.floor - 1px;
+        y: -4px;
+        width: 2px;
+        height: root.height + 8px;
+        background: Theme.ash;
+    }
+    // The fill, with a coloured glow under it.
+    Rectangle {
+        x: 0;
+        width: root.fill-width;
+        border-radius: root.height / 2;
+        background: root.heat
+            ? @linear-gradient(90deg, Theme.amber 0%, root.c 100%)
+            : @linear-gradient(90deg, root.lit.darker(0.4) 0%, root.lit 100%);
+        drop-shadow-blur: root.height * 1.6;
+        drop-shadow-color: root.c.with-alpha(0.55);
+        opacity: root.shown;
+    }
+    // Gloss along the top of the fill.
+    Rectangle {
+        x: root.height / 2;
+        y: 1px;
+        width: max(0px, root.fill-width - root.height);
+        height: root.height * 0.38;
+        border-radius: self.height / 2;
+        background: @linear-gradient(180deg, #ffffff70 0%, #ffffff00 100%);
+        opacity: root.shown;
+    }
+    // The hot tip.
+    Rectangle {
+        x: root.fill-width - root.height;
+        width: root.height;
+        height: root.height;
+        border-radius: root.height / 2;
+        background: root.c.mix(#ffffff, 0.6);
+        drop-shadow-blur: root.height * 1.4;
+        drop-shadow-color: root.c;
+        opacity: root.shown;
+    }
+    @children
 }
 
-// A ring of radial LED segments, like a tachometer. It draws itself in a
-// square of `size`, centred in the space it's given.
-export component Tach inherits Rectangle {
+// A smooth arc gauge with fine ticks, a glowing value arc and a hot tip.
+// It draws itself in a square of `size`, centred in the space it's given.
+export component Gauge inherits Rectangle {
     in property <float> value;
     in property <bool> active: true;
     in property <length> size: 200px;
-    in property <int> segments: 48;
-    // Inner and outer radius, out of 100 (the ring's half-width).
-    in property <float> inner: 80;
-    in property <float> outer: 96;
+    // Radius out of 100 (the square's half-width).
+    in property <float> radius: 86;
+    in property <length> thickness: 12px;
+    in property <bool> ticks: true;
+
     property <angle> start: 135deg;
     property <angle> span: 270deg;
+    property <float> v: root.active ? max(0.002, min(1, root.value)) : 0.002;
+    animate v { duration: 700ms; easing: ease-out; }
+    property <angle> end: root.start + root.span * root.v;
+    property <bool> large: 270 * root.v > 180;
+    property <color> c: Theme.heat(root.v);
+    // Pixels per viewbox unit.
+    property <length> k: root.size / 200;
+
     Rectangle {
         x: (root.width - root.size) / 2;
         y: (root.height - root.size) / 2;
         width: root.size;
         height: root.size;
-        for i in root.segments: Path {
+
+        // Fine ticks outside the arc, every 5%. Longer every 25%.
+        if root.ticks: Rectangle {
+            for i in 21: Path {
+                width: root.size;
+                height: root.size;
+                viewbox-width: 200;
+                viewbox-height: 200;
+                stroke: root.active && i / 20 <= root.v ? Theme.heat(i / 20).with-alpha(0.9) : #ffffff1c;
+                stroke-width: mod(i, 5) == 0 ? 2px : 1px;
+                MoveTo {
+                    x: 100 + (root.radius + 8) * cos(root.start + root.span * i / 20);
+                    y: 100 + (root.radius + 8) * sin(root.start + root.span * i / 20);
+                }
+                LineTo {
+                    x: 100 + (root.radius + (mod(i, 5) == 0 ? 14 : 11)) * cos(root.start + root.span * i / 20);
+                    y: 100 + (root.radius + (mod(i, 5) == 0 ? 14 : 11)) * sin(root.start + root.span * i / 20);
+                }
+            }
+        }
+
+        // Track.
+        Path {
             width: root.size;
             height: root.size;
             viewbox-width: 200;
             viewbox-height: 200;
-            stroke: root.active && (i + 0.5) / root.segments <= root.value
-                ? Theme.heat(i / root.segments) : Theme.smoke;
-            // Each segment fills about 60% of its share of the ring.
-            // (Arc per segment = 270/360 of 2π × the middle radius, scaled to pixels.)
-            stroke-width: root.size * 0.0141 * (root.inner + root.outer) / 2 / root.segments;
-            MoveTo {
-                x: 100 + root.inner * cos(root.start + root.span * i / (root.segments - 1));
-                y: 100 + root.inner * sin(root.start + root.span * i / (root.segments - 1));
+            stroke: Theme.track;
+            stroke-width: root.thickness;
+            stroke-line-cap: round;
+            MoveTo { x: 100 + root.radius * cos(root.start); y: 100 + root.radius * sin(root.start); }
+            ArcTo {
+                x: 100 + root.radius * cos(root.start + root.span);
+                y: 100 + root.radius * sin(root.start + root.span);
+                radius-x: root.radius;
+                radius-y: root.radius;
+                large-arc: true;
+                sweep: true;
             }
-            LineTo {
-                x: 100 + root.outer * cos(root.start + root.span * i / (root.segments - 1));
-                y: 100 + root.outer * sin(root.start + root.span * i / (root.segments - 1));
+        }
+
+        // The value arc, drawn wide and faint twice (the glow), then the core.
+        for layer in [
+            { width: 2.6, alpha: 0.10 },
+            { width: 1.6, alpha: 0.24 },
+        ]: Path {
+            width: root.size;
+            height: root.size;
+            viewbox-width: 200;
+            viewbox-height: 200;
+            stroke: root.c.with-alpha(root.active ? layer.alpha : 0);
+            stroke-width: root.thickness * layer.width;
+            stroke-line-cap: round;
+            MoveTo { x: 100 + root.radius * cos(root.start); y: 100 + root.radius * sin(root.start); }
+            ArcTo {
+                x: 100 + root.radius * cos(root.end);
+                y: 100 + root.radius * sin(root.end);
+                radius-x: root.radius;
+                radius-y: root.radius;
+                large-arc: root.large;
+                sweep: true;
             }
+        }
+        Path {
+            width: root.size;
+            height: root.size;
+            viewbox-width: 200;
+            viewbox-height: 200;
+            // Amber at the bottom, red at the top, so a hot reading ends in red.
+            stroke: @linear-gradient(0deg, Theme.amber 10%, Theme.ember 50%, Theme.nitro 90%);
+            stroke-width: root.thickness;
+            stroke-line-cap: round;
+            opacity: root.active ? 1 : 0;
+            MoveTo { x: 100 + root.radius * cos(root.start); y: 100 + root.radius * sin(root.start); }
+            ArcTo {
+                x: 100 + root.radius * cos(root.end);
+                y: 100 + root.radius * sin(root.end);
+                radius-x: root.radius;
+                radius-y: root.radius;
+                large-arc: root.large;
+                sweep: true;
+            }
+        }
+        // A thin bright line down the middle of the arc, like a lit tube.
+        Path {
+            width: root.size;
+            height: root.size;
+            viewbox-width: 200;
+            viewbox-height: 200;
+            stroke: #ffffff40;
+            stroke-width: max(1px, root.thickness * 0.22);
+            stroke-line-cap: round;
+            opacity: root.active ? 1 : 0;
+            MoveTo { x: 100 + root.radius * cos(root.start); y: 100 + root.radius * sin(root.start); }
+            ArcTo {
+                x: 100 + root.radius * cos(root.end);
+                y: 100 + root.radius * sin(root.end);
+                radius-x: root.radius;
+                radius-y: root.radius;
+                large-arc: root.large;
+                sweep: true;
+            }
+        }
+        // The hot tip at the end of the value.
+        if root.active: Rectangle {
+            x: (100 + root.radius * cos(root.end)) * root.k - self.width / 2;
+            y: (100 + root.radius * sin(root.end)) * root.k - self.height / 2;
+            width: root.thickness * 0.8;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: root.c.mix(#ffffff, 0.55);
+            drop-shadow-blur: root.thickness * 1.8;
+            drop-shadow-color: root.c;
         }
         @children
     }
 }
 
-// A small line chart. Rust makes the path from recent readings
-// (x from 0 to 100, y from 0 at the top to 40 at the bottom).
+// A small line chart with a glowing line. Rust makes the path from recent
+// readings (x from 0 to 100, y from 0 at the top to 40 at the bottom).
 export component Chart inherits Rectangle {
     in property <string> line;
     in property <string> area;
@@ -148,7 +330,7 @@ export component Chart inherits Rectangle {
     for g in 3: Rectangle {
         y: parent.height * (g + 1) / 4;
         height: 1px;
-        background: #ffffff0a;
+        background: #ffffff08;
     }
     Rectangle {
         y: parent.height - 1px;
@@ -161,7 +343,7 @@ export component Chart inherits Rectangle {
         viewbox-width: 100;
         viewbox-height: 40;
         commands: root.area;
-        fill: @linear-gradient(180deg, #ff1a3c66 0%, #ff1a3c00 100%);
+        fill: @linear-gradient(180deg, #ff1a3c55 0%, #ff1a3c00 100%);
     }
     if root.line != "": Path {
         width: root.width;
@@ -169,8 +351,21 @@ export component Chart inherits Rectangle {
         viewbox-width: 100;
         viewbox-height: 40;
         commands: root.line;
-        stroke: @linear-gradient(90deg, #ff6a00 0%, #ff1a3c 100%);
+        stroke: #ff1a3c30;
+        stroke-width: 7px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+    }
+    if root.line != "": Path {
+        width: root.width;
+        height: root.height;
+        viewbox-width: 100;
+        viewbox-height: 40;
+        commands: root.line;
+        stroke: @linear-gradient(90deg, #ff6a00 0%, #ff3355 100%);
         stroke-width: 2px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
     }
 }
 
@@ -197,7 +392,18 @@ export component Readout inherits HorizontalLayout {
     }
 }
 
-// A slanted button. Filled red when selected.
+// A slanted shape: the outline that buttons and tabs share.
+component SlantShape inherits Path {
+    in property <float> w;
+    in property <float> h;
+    in property <float> skew;
+    in property <float> inset: 1;
+    viewbox-width: root.w;
+    viewbox-height: root.h;
+    commands: "M \{root.skew + root.inset} \{root.inset} L \{root.w - root.inset} \{root.inset} L \{root.w - root.skew - root.inset} \{root.h - root.inset} L \{root.inset} \{root.h - root.inset} Z";
+}
+
+// A slanted button. Selected: glowing red with a glossy top.
 export component Slant inherits Rectangle {
     in property <string> text;
     in property <string> hint;
@@ -214,18 +420,41 @@ export component Slant inherits Rectangle {
     property <float> w: root.width / 1px;
     property <float> h: root.height / 1px;
     property <float> skew: min(28, root.h * 0.32);
+    property <float> glow: root.selected ? 1 : (touch.has-hover && root.enabled ? 0.35 : 0);
+    animate glow { duration: 180ms; }
 
-    Path {
+    // Bloom around the shape: the outline drawn wide and faint.
+    for layer in [{ width: 16px, alpha: 0.10 }, { width: 7px, alpha: 0.22 }]: SlantShape {
         width: root.width;
         height: root.height;
-        viewbox-width: root.w;
-        viewbox-height: root.h;
-        commands: "M \{root.skew + 1} 1 L \{root.w - 1} 1 L \{root.w - root.skew - 1} \{root.h - 1} L 1 \{root.h - 1} Z";
+        w: root.w;
+        h: root.h;
+        skew: root.skew;
+        stroke: Theme.nitro.with-alpha(layer.alpha * root.glow);
+        stroke-width: layer.width;
+    }
+    SlantShape {
+        width: root.width;
+        height: root.height;
+        w: root.w;
+        h: root.h;
+        skew: root.skew;
         fill: root.selected
-            ? @linear-gradient(110deg, #ff1a3c 0%, #c4001f 100%)
-            : (touch.has-hover && root.enabled ? Theme.surface-hi : Theme.surface);
-        stroke: root.selected ? #ff4d66 : (touch.has-hover && root.enabled ? #5a4341 : Theme.rule);
+            ? @linear-gradient(180deg, #ff3d58 0%, #e0102e 55%, #a3001a 100%)
+            : @linear-gradient(180deg, #1c1515 0%, #0e0a0a 100%);
+        stroke: root.selected ? #ff8597 : (touch.has-hover && root.enabled ? #6a4b48 : Theme.rule);
         stroke-width: 1px;
+    }
+    // Gloss on the top half.
+    SlantShape {
+        width: root.width;
+        height: root.height * 0.48;
+        w: root.w;
+        h: root.h * 0.48;
+        skew: root.skew * 0.48;
+        inset: 2;
+        fill: @linear-gradient(180deg, #ffffff38 0%, #ffffff00 100%);
+        opacity: root.selected ? 1 : 0.25;
     }
     touch := TouchArea {
         enabled: root.enabled;
@@ -239,7 +468,7 @@ export component Slant inherits Rectangle {
         spacing: 2px;
         Text {
             text: root.text;
-            color: root.selected ? #ffffff : Theme.bone;
+            color: root.selected ? @linear-gradient(180deg, #ffffff 0%, #ffe3e7 100%) : Theme.chrome;
             font-size: root.text-size;
             font-weight: 700;
             font-italic: true;
@@ -257,15 +486,18 @@ export component Slant inherits Rectangle {
     }
 }
 
-// A small outlined tag, like "Sleeping".
+// A small outlined tag, like "Asleep".
 export component Tag inherits Rectangle {
     in property <string> text;
     in property <color> tone: Theme.ok;
-    width: tag-text.preferred-width + 20px;
+    width: tag-text.preferred-width + 22px;
     height: 26px;
+    border-radius: 13px;
     border-width: 1px;
     border-color: root.tone.with-alpha(0.6);
     background: root.tone.with-alpha(0.1);
+    drop-shadow-blur: 10px;
+    drop-shadow-color: root.tone.with-alpha(0.25);
     tag-text := Text {
         text: root.text;
         color: root.tone;
@@ -274,7 +506,7 @@ export component Tag inherits Rectangle {
     }
 }
 
-// A tab in the top bar. The open one is a slanted red block.
+// A tab in the top bar. The open one is a glowing slanted red block.
 export component Tab inherits Rectangle {
     in property <string> text;
     in property <bool> active;
@@ -282,13 +514,30 @@ export component Tab inherits Rectangle {
     width: label.preferred-width + 48px;
     property <float> w: root.width / 1px;
     property <float> h: root.height / 1px;
-    if root.active: Path {
+    if root.active: SlantShape {
         width: root.width;
         height: root.height;
-        viewbox-width: root.w;
-        viewbox-height: root.h;
-        commands: "M 14 0 L \{root.w} 0 L \{root.w - 14} \{root.h} L 0 \{root.h} Z";
-        fill: @linear-gradient(110deg, #ff1a3c 0%, #b8001d 100%);
+        w: root.w;
+        h: root.h;
+        skew: 14;
+        stroke: #ff1a3c33;
+        stroke-width: 10px;
+    }
+    if root.active: SlantShape {
+        width: root.width;
+        height: root.height;
+        w: root.w;
+        h: root.h;
+        skew: 14;
+        fill: @linear-gradient(180deg, #ff3d58 0%, #e0102e 55%, #a3001a 100%);
+    }
+    if root.active: SlantShape {
+        width: root.width;
+        height: root.height * 0.5;
+        w: root.w;
+        h: root.h * 0.5;
+        skew: 7;
+        fill: @linear-gradient(180deg, #ffffff40 0%, #ffffff00 100%);
     }
     touch := TouchArea {
         mouse-cursor: pointer;
@@ -303,7 +552,7 @@ export component Tab inherits Rectangle {
     }
 }
 
-// A fan speed slider made of segments. It can't go below `minimum` (30%).
+// A fan speed slider: a glowing bar with a knob. It can't go below `minimum` (30%).
 export component FanSlider inherits VerticalLayout {
     in property <string> label;
     in property <bool> active: true;
@@ -317,7 +566,7 @@ export component FanSlider inherits VerticalLayout {
         root.changed(root.value);
     }
 
-    spacing: 8px;
+    spacing: 12px;
     alignment: start;
     vertical-stretch: 0;
     opacity: root.active ? 1.0 : 0.35;
@@ -327,11 +576,26 @@ export component FanSlider inherits VerticalLayout {
         Rectangle { horizontal-stretch: 1; }
         Figure { value: round(root.value); unit: "%"; size: 30px; }
     }
-    bar := SegBar {
+    Rectangle {
         height: 26px;
-        segments: 20;
-        value: root.value / 100;
-        floor: root.minimum / 100;
+        bar := Meter {
+            y: (parent.height - self.height) / 2;
+            height: 10px;
+            value: root.value / 100;
+            floor: root.minimum / 100;
+        }
+        // The knob.
+        Rectangle {
+            x: bar.width * root.value / 100 - self.width / 2;
+            width: 22px;
+            height: 22px;
+            border-radius: 11px;
+            background: @radial-gradient(circle, #ffffff 0%, #ffd0d6 70%, #ff8597 100%);
+            border-width: 2px;
+            border-color: Theme.nitro;
+            drop-shadow-blur: 12px;
+            drop-shadow-color: #ff1a3caa;
+        }
         TouchArea {
             enabled: root.active;
             mouse-cursor: root.active ? pointer : default;
@@ -353,24 +617,15 @@ export component FanSlider inherits VerticalLayout {
 export component LockedSwitch inherits Rectangle {
     width: 56px;
     height: 28px;
-    Path {
-        width: root.width;
-        height: root.height;
-        viewbox-width: 56;
-        viewbox-height: 28;
-        commands: "M 10 1 L 55 1 L 46 27 L 1 27 Z";
-        fill: Theme.surface;
-        stroke: Theme.rule;
-        stroke-width: 1px;
-    }
-    Path {
-        x: 6px;
-        y: 5px;
-        width: 22px;
-        height: 18px;
-        viewbox-width: 22;
-        viewbox-height: 18;
-        commands: "M 6 0 L 22 0 L 16 18 L 0 18 Z";
-        fill: Theme.smoke;
+    border-radius: 14px;
+    background: Theme.track;
+    border-width: 1px;
+    border-color: Theme.rule;
+    Rectangle {
+        x: 4px;
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: Theme.smoke;
     }
 }

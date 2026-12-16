@@ -2,7 +2,7 @@
 
 import { Theme, Fmt } from "../theme.slint";
 import { Live } from "../data.slint";
-import { Label, Section, Figure, SegBar, Chart, Readout, Tag } from "../widgets.slint";
+import { Label, Section, Figure, Meter, Chart, Readout, Tag } from "../widgets.slint";
 
 export component MonitorPage inherits HorizontalLayout {
     padding: 28px;
@@ -18,9 +18,9 @@ export component MonitorPage inherits HorizontalLayout {
             value: Fmt.whole(Live.cpu.usage);
             unit: "% load";
             size: Theme.hero;
-            color: Theme.heat(Live.cpu.usage / 100);
+            fill: Theme.heat-shine(Live.cpu.usage / 100);
         }
-        SegBar { value: Live.cpu.usage / 100; }
+        Meter { value: Live.cpu.usage / 100; }
         Chart { height: 110px; line: Live.cpu.chart-line; area: Live.cpu.chart-area; }
         Label { text: "Load over the last minute"; }
         Readout { label: "Average clock"; value: Fmt.whole(Live.cpu.mhz) + " MHz"; }
@@ -38,9 +38,9 @@ export component MonitorPage inherits HorizontalLayout {
             value: Fmt.whole(Live.mem.percent);
             unit: "% used";
             size: Theme.hero;
-            color: Theme.heat(Live.mem.percent / 100);
+            fill: Theme.heat-shine(Live.mem.percent / 100);
         }
-        SegBar { value: Live.mem.percent / 100; }
+        Meter { value: Live.mem.percent / 100; }
         Chart { height: 110px; line: Live.mem.chart-line; area: Live.mem.chart-area; }
         Label { text: "Use over the last minute"; }
         Readout { label: "Available"; value: Fmt.one(Live.mem.available-gb) + " GB"; }
@@ -74,9 +74,9 @@ export component MonitorPage inherits HorizontalLayout {
             Figure {
                 value: Fmt.whole(Live.nvidia.load);
                 unit: "% load";
-                color: Theme.heat(Live.nvidia.load / 100);
+                fill: Theme.heat-shine(Live.nvidia.load / 100);
             }
-            SegBar { value: Live.nvidia.load / 100; }
+            Meter { value: Live.nvidia.load / 100; }
             Readout { label: "Clock"; value: Fmt.whole(Live.nvidia.mhz) + " of " + Fmt.whole(Live.nvidia.max-mhz) + " MHz"; }
             Readout { label: "Video memory"; value: Fmt.whole(Live.nvidia.vram-used) + " of " + Fmt.whole(Live.nvidia.vram-total) + " MB"; }
             Readout { label: "Power"; value: Fmt.one(Live.nvidia.watts) + " W"; }
@@ -114,9 +114,9 @@ export component MonitorPage inherits HorizontalLayout {
             Figure {
                 value: Fmt.whole(Live.intel.busy);
                 unit: "% busy";
-                color: Theme.heat(Live.intel.busy / 100);
+                fill: Theme.heat-shine(Live.intel.busy / 100);
             }
-            SegBar { value: Live.intel.busy / 100; }
+            Meter { value: Live.intel.busy / 100; }
             Readout { label: "Clock"; value: Fmt.whole(Live.intel.mhz) + " of " + Fmt.whole(Live.intel.max-mhz) + " MHz"; }
             Label { text: "Draws your desktop and most apps."; font-size: Theme.body; }
         }

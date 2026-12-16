@@ -2,34 +2,51 @@
 
 import { Theme, Fmt } from "../theme.slint";
 import { Live } from "../data.slint";
-import { Label, Section, Figure, SegBar, Readout, LockedSwitch } from "../widgets.slint";
+import { Label, Section, Figure, Readout, LockedSwitch } from "../widgets.slint";
 
-// A battery drawn as an outline with a terminal, filled with segments.
+// A battery drawn as a glass capsule with a glowing charge inside.
 component Cell inherits Rectangle {
     in property <float> value;
     in property <color> lit;
-    height: 110px;
-    Rectangle {
-        width: parent.width - 18px;
+    property <float> v: max(0, min(1, root.value));
+    animate v { duration: 800ms; easing: ease-out; }
+    height: 96px;
+    // The glass body.
+    body := Rectangle {
         x: 0;
+        width: parent.width - 22px;
+        border-radius: 22px;
+        background: @linear-gradient(180deg, #160f0f 0%, #070505 100%);
         border-width: 2px;
-        border-color: Theme.rule;
-        SegBar {
-            x: 12px;
-            width: parent.width - 24px;
-            height: parent.height - 24px;
-            segments: 20;
-            value: root.value;
-            heat: false;
-            lit: root.lit;
+        border-color: #3a2c2b;
+        // The charge, with a coloured glow.
+        Rectangle {
+            x: 8px;
+            y: 8px;
+            width: max(self.height, (parent.width - 16px) * root.v);
+            height: parent.height - 16px;
+            border-radius: 15px;
+            background: @linear-gradient(90deg, root.lit.darker(0.55) 0%, root.lit 85%, root.lit.mix(#ffffff, 0.6) 100%);
+            drop-shadow-blur: 28px;
+            drop-shadow-color: root.lit.with-alpha(0.45);
+        }
+        // Glass reflection along the top.
+        Rectangle {
+            x: 14px;
+            y: 6px;
+            width: parent.width - 28px;
+            height: parent.height * 0.3;
+            border-radius: self.height / 2;
+            background: @linear-gradient(180deg, #ffffff2a 0%, #ffffff00 100%);
         }
     }
     // The terminal on the right.
     Rectangle {
-        x: parent.width - 14px;
-        width: 14px;
-        height: 40px;
-        background: Theme.rule;
+        x: parent.width - 16px;
+        width: 16px;
+        height: 38px;
+        border-radius: 6px;
+        background: @linear-gradient(90deg, #3a2c2b 0%, #241b1a 100%);
     }
 }
 
@@ -67,17 +84,17 @@ export component BatteryPage inherits VerticalLayout {
             value: Live.battery.present ? round(Live.battery.percent) : "--";
             unit: "%";
             size: 150px;
-            color: root.cell-color;
+            fill: @linear-gradient(180deg, root.cell-color.mix(#ffffff, 0.72) 0%, root.cell-color 50%, root.cell-color.darker(0.2) 100%);
         }
         VerticalLayout {
             alignment: center;
             spacing: 6px;
             Text {
                 text: Live.battery.present ? Live.battery.status : "No battery found";
-                color: Theme.bone;
                 font-size: 34px;
                 font-weight: 700;
                 font-italic: true;
+                color: Theme.chrome;
             }
             Text {
                 text: Live.battery.time-text;

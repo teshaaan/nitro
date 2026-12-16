@@ -1,15 +1,16 @@
-// Colours, type sizes and text helpers, shared by every page.
+// Colours, type sizes, finishes and text helpers, shared by every page.
 //
-// The idea: Nitro is about heat and boost. Everything that measures heat or
-// load uses one scale, amber (cool) -> orange -> nitro red (hot), and big
-// numbers lean forward like a speedometer (Chakra Petch bold italic).
+// The idea: Nitro is about heat and boost. Heat and load use one scale,
+// amber (cool) -> orange -> nitro red (hot). Light glows rather than
+// sitting flat: arcs and bars get a soft bloom, titles a chrome shine.
 
 export global Theme {
     // Base
     out property <color> void: #000000;
     out property <color> surface: #0f0b0b;
-    out property <color> surface-hi: #191212;
+    out property <color> surface-hi: #1a1212;
     out property <color> rule: #2a1f1e;
+    out property <color> track: #1d1515;
     // The heat scale
     out property <color> amber: #ffb000;
     out property <color> ember: #ff6a00;
@@ -21,6 +22,10 @@ export global Theme {
     out property <color> smoke: #3a2f2e;
     // Status
     out property <color> ok: #6ee7a8;
+
+    // Chrome shine for titles and big white numbers: bright on top,
+    // a darker band low down, like polished metal.
+    out property <brush> chrome: @linear-gradient(180deg, #ffffff 0%, #f1ebe8 45%, #a99e9a 62%, #e9e2df 100%);
 
     out property <string> icon-font: "JetBrainsMono Nerd Font";
 
@@ -35,6 +40,12 @@ export global Theme {
     public pure function heat(t: float) -> color {
         return t < 0.5 ? Theme.amber.mix(Theme.ember, 1 - t * 2)
             : Theme.ember.mix(Theme.nitro, 1 - (t - 0.5) * 2);
+    }
+
+    // The same colour as a shiny brush for big numbers: lighter on top.
+    public pure function heat-shine(t: float) -> brush {
+        // (a.mix(b, f) keeps f of a and adds the rest from b.)
+        return @linear-gradient(180deg, Theme.heat(t).mix(#ffffff, 0.72) 0%, Theme.heat(t) 50%, Theme.heat(t).darker(0.2) 100%);
     }
 }
 

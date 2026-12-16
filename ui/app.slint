@@ -21,7 +21,7 @@ export { Live, Control, PerfMode, FanMode }
 
 export component App inherits Window {
     title: "Nitro";
-    icon: @image-url("logo.svg");
+    icon: @image-url("logo-small.svg");
     default-font-family: "Chakra Petch";
     preferred-width: 1400px;
     preferred-height: 840px;
@@ -60,14 +60,15 @@ export component App inherits Window {
                 padding-right: 28px;
                 spacing: 6px;
                 Image {
-                    source: @image-url("logo.svg");
-                    width: 30px;
-                    height: 30px;
-                    y: 17px;
+                    source: @image-url("logo-small.svg");
+                    width: 24px;
+                    height: 36px;
+                    y: 14px;
                 }
+                Rectangle { width: 4px; }
                 Text {
                     text: "Nitro";
-                    color: Theme.bone;
+                    color: Theme.chrome;
                     font-size: 26px;
                     font-weight: 700;
                     font-italic: true;

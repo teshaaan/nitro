@@ -3,56 +3,57 @@
 
 import { Theme, Fmt } from "../theme.slint";
 import { Live, Control, PerfMode } from "../data.slint";
-import { Label, Figure, SegBar, Tach, Chart, Readout, Slant } from "../widgets.slint";
+import { Label, Figure, Meter, Gauge, Chart, Readout, Slant } from "../widgets.slint";
 
-// The centrepiece: CPU temperature on the outer ring, GPU on the inner one,
+// The centrepiece: CPU temperature on the outer arc, GPU on the inner one,
 // and a glow behind it that gets stronger as the CPU heats up.
 component Dial inherits Rectangle {
     in property <length> size;
     property <float> cpu: max(0, Live.temps.cpu) / 100;
     property <float> gpu: max(0, Live.temps.gpu) / 100;
+    property <bool> gpu-on: Live.temps.gpu >= 0;
 
     // The heat glow.
     Rectangle {
-        width: root.size * 1.25;
+        width: root.size * 1.3;
         height: self.width;
         border-radius: self.width / 2;
         background: @radial-gradient(circle,
-            Theme.nitro.with-alpha(0.10 + 0.40 * root.cpu) 0%,
-            Theme.nitro.with-alpha(0.04 + 0.10 * root.cpu) 40%,
-            #00000000 70%);
-        animate background { duration: 900ms; }
+            Theme.nitro.with-alpha(0.08 + 0.30 * root.cpu) 0%,
+            Theme.nitro.with-alpha(0.03 + 0.08 * root.cpu) 40%,
+            #00000000 68%);
     }
-    Tach {
+    Gauge {
         size: root.size;
-        segments: 64;
-        inner: 82;
-        outer: 98;
+        radius: 84;
+        thickness: root.size * 0.045;
         value: root.cpu;
     }
-    Tach {
+    Gauge {
         size: root.size;
-        segments: 48;
-        inner: 66;
-        outer: 76;
+        radius: 64;
+        thickness: root.size * 0.026;
+        ticks: false;
         value: root.gpu;
-        active: Live.temps.gpu >= 0;
+        active: root.gpu-on;
     }
-    // The dark core, with the logo and the mode.
+    // The dark glass core.
     Rectangle {
-        width: root.size * 0.56;
+        width: root.size * 0.5;
         height: self.width;
         border-radius: self.width / 2;
-        background: @radial-gradient(circle, #1a0c0c 0%, #000000 100%);
+        background: @radial-gradient(circle, #1d0f10 0%, #080404 75%, #000000 100%);
         border-width: 1px;
-        border-color: Theme.rule;
+        border-color: #ffffff14;
+        drop-shadow-blur: 30px;
+        drop-shadow-color: #000000;
     }
     VerticalLayout {
         alignment: center;
-        spacing: 4px;
+        spacing: root.size * 0.008;
         Image {
             source: @image-url("../logo.svg");
-            height: root.size * 0.17;
+            height: root.size * 0.22;
         }
         Label {
             text: "System mode";
@@ -60,48 +61,48 @@ component Dial inherits Rectangle {
         }
         Text {
             text: Control.mode-known ? Control.mode-name(Control.mode) : "Unknown";
-            color: Theme.bone;
-            font-size: root.size * 0.065;
+            color: Theme.chrome;
+            font-size: root.size * 0.06;
             font-weight: 700;
             font-italic: true;
             horizontal-alignment: center;
         }
     }
-    // The open gap at the bottom of the rings holds their readings.
+    // The open gap at the bottom of the arcs holds their readings.
     HorizontalLayout {
-        y: root.height / 2 + root.size * 0.34;
-        height: root.size * 0.14;
+        y: root.height / 2 + root.size * 0.33;
+        height: root.size * 0.15;
         alignment: center;
-        spacing: root.size * 0.06;
+        spacing: root.size * 0.07;
         VerticalLayout {
             alignment: center;
-            Label { text: "CPU, outer ring"; horizontal-alignment: center; }
+            Label { text: "CPU"; horizontal-alignment: center; }
             Figure {
-                alignment: center;
+                centred: true;
                 value: Fmt.whole(Live.temps.cpu);
                 unit: "°C";
-                size: root.size * 0.08;
-                color: Theme.heat(root.cpu);
+                size: root.size * 0.085;
+                fill: Theme.heat-shine(root.cpu);
             }
         }
         VerticalLayout {
             alignment: center;
-            Label { text: "GPU, inner ring"; horizontal-alignment: center; }
+            Label { text: "GPU"; horizontal-alignment: center; }
             Figure {
-                alignment: center;
-                value: Live.temps.gpu >= 0 ? round(Live.temps.gpu) : "Off";
-                unit: Live.temps.gpu >= 0 ? "°C" : "";
-                size: root.size * 0.08;
-                color: Live.temps.gpu >= 0 ? Theme.heat(root.gpu) : Theme.ash;
+                centred: true;
+                value: root.gpu-on ? round(Live.temps.gpu) : "Off";
+                unit: root.gpu-on ? "°C" : "";
+                size: root.size * 0.085;
+                fill: root.gpu-on ? Theme.heat-shine(root.gpu) : Theme.ash;
             }
         }
     }
 }
 
-// A labelled group in the side columns: a name, a big number, and details.
+// A group in the side columns: a name, a big number, and details.
 component Block inherits VerticalLayout {
     in property <string> name;
-    spacing: 6px;
+    spacing: 8px;
     alignment: start;
     Label { text: root.name; font-size: Theme.body; }
     @children
@@ -121,32 +122,33 @@ export component HomePage inherits HorizontalLayout {
     // Left: processor and graphics.
     VerticalLayout {
         width: 290px;
-        spacing: 26px;
+        spacing: 30px;
         Block {
-            name: "Processor";
+            name: "Processor load";
             Figure {
                 value: Fmt.whole(Live.cpu.usage);
-                unit: "% load";
+                unit: "%";
                 size: Theme.hero;
-                color: Theme.heat(Live.cpu.usage / 100);
+                fill: Theme.heat-shine(Live.cpu.usage / 100);
             }
             Chart { height: 70px; line: Live.cpu.chart-line; area: Live.cpu.chart-area; }
             Readout { label: "Clock"; value: Fmt.whole(Live.cpu.mhz) + " MHz"; }
             Readout { label: "Temperature"; value: Fmt.whole(Live.temps.cpu) + " °C"; }
         }
         Block {
-            name: root.nv ? "Graphics: NVIDIA" : "Graphics: Intel (NVIDIA asleep)";
+            name: root.nv ? "NVIDIA graphics load" : "Intel graphics load";
             Figure {
                 value: Fmt.whole(Live.gpu-usage);
-                unit: "% load";
+                unit: "%";
                 size: Theme.figure * 1.4;
-                color: Theme.heat(Live.gpu-usage / 100);
+                fill: Theme.heat-shine(Live.gpu-usage / 100);
             }
             Chart { height: 56px; line: Live.gpu-chart-line; area: Live.gpu-chart-area; }
             Readout {
                 label: "Clock";
                 value: Fmt.whole(root.nv ? Live.nvidia.mhz : Live.intel.mhz) + " MHz";
             }
+            Readout { label: "NVIDIA"; value: Live.nvidia.awake ? "Awake" : "Asleep, saving power"; }
             Readout { label: "System sensor"; value: Fmt.whole(Live.temps.system) + " °C"; }
         }
         Rectangle { vertical-stretch: 1; }
@@ -165,7 +167,7 @@ export component HomePage inherits HorizontalLayout {
                 y: 0;
                 width: dial-space.width;
                 height: dial-space.height;
-                size: min(dial-space.width, dial-space.height) * 0.92;
+                size: min(dial-space.width, dial-space.height) * 0.9;
             }
         }
         HorizontalLayout {
@@ -188,25 +190,24 @@ export component HomePage inherits HorizontalLayout {
     // Right: fans, memory, battery.
     VerticalLayout {
         width: 290px;
-        spacing: 26px;
+        spacing: 30px;
         for fan in [
             { name: "CPU fan, right side", rpm: Live.fans.cpu-rpm },
             { name: "GPU fan, left side", rpm: Live.fans.gpu-rpm },
         ]: Block {
             name: fan.name;
-            Figure { value: fan.rpm; unit: "rpm"; size: Theme.figure; }
+            Figure { value: fan.rpm; unit: "rpm"; }
             // About 8000 rpm is the most these fans do.
-            SegBar { value: fan.rpm / 8000; segments: 20; }
+            Meter { value: fan.rpm / 8000; }
         }
         Block {
-            name: "Memory";
+            name: "Memory in use";
             Figure {
                 value: Fmt.whole(Live.mem.percent);
                 unit: "%";
-                size: Theme.figure;
-                color: Theme.heat(Live.mem.percent / 100);
+                fill: Theme.heat-shine(Live.mem.percent / 100);
             }
-            SegBar { value: Live.mem.percent / 100; segments: 20; }
+            Meter { value: Live.mem.percent / 100; }
             Readout { label: "In use"; value: Fmt.one(Live.mem.used-gb) + " of " + Fmt.one(Live.mem.total-gb) + " GB"; }
         }
         Block {
@@ -214,13 +215,11 @@ export component HomePage inherits HorizontalLayout {
             Figure {
                 value: Live.battery.present ? round(Live.battery.percent) : "--";
                 unit: "%";
-                size: Theme.figure;
                 // Low charge is the hot end of the scale.
-                color: Live.battery.percent < 20 ? Theme.nitro : Theme.bone;
+                fill: Live.battery.percent < 20 ? Theme.heat-shine(1) : Theme.chrome;
             }
-            SegBar {
+            Meter {
                 value: Live.battery.percent / 100;
-                segments: 20;
                 heat: false;
                 lit: Live.battery.plugged ? Theme.ok : (Live.battery.percent < 20 ? Theme.nitro : Theme.amber);
             }
