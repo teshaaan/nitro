@@ -31,7 +31,7 @@ echo "Applying the ANV15-51 patch ..."
 patch --forward build/acer-wmi.c < anv15-51.patch
 
 # 5. Build.
-cp Makefile build/
+cp Makefile Kbuild build/
 echo "Building ..."
 make -C build
 cp build/acer-wmi.ko .

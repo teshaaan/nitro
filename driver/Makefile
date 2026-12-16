@@ -1,12 +1,7 @@
 # Builds our patched acer-wmi driver as a loadable kernel module.
-# You don't run this directly. build.sh uses it.
+# You don't run this directly: build.sh and DKMS use it. (The kernel's own
+# build system reads Kbuild, next to this file.)
 
-ifneq ($(KERNELRELEASE),)
-# The kernel's own build system reads this part.
-obj-m := acer-wmi.o
-
-else
-# This part runs when you type "make".
 KDIR ?= /lib/modules/$(shell uname -r)/build
 
 # Some kernels are built with clang instead of gcc. Use the same one.
@@ -17,4 +12,3 @@ all:
 
 clean:
 	$(MAKE) -C $(KDIR) M=$(CURDIR) $(LLVM_FLAG) clean
-endif

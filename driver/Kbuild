@@ -1,0 +1,2 @@
+# The kernel's build system reads this file: build acer-wmi.c as a module.
+obj-m := acer-wmi.o

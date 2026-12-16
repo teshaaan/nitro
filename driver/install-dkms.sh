@@ -24,6 +24,7 @@ sudo install -Dm644 dkms/dkms.conf   "$SRC/dkms.conf"
 sudo install -Dm755 dkms/prepare.sh  "$SRC/prepare.sh"
 sudo install -Dm644 anv15-51.patch   "$SRC/anv15-51.patch"
 sudo install -Dm644 Makefile         "$SRC/Makefile"
+sudo install -Dm644 Kbuild           "$SRC/Kbuild"
 sudo install -Dm644 build/acer-wmi.c "$SRC/acer-wmi.c"
 
 echo "== Building and installing with DKMS"
