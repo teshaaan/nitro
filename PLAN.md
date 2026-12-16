@@ -76,9 +76,18 @@ Omarchy, published on GitHub. It should be impressive, not just a basic tool:
 
 ### GUI (in progress, 2026-12-16)
 - [x] Mockup with fake data (first version, replaced).
-- [x] NitroSense-style redesign (warm black and orange, cut-corner frames,
-      ring gauges, Rajdhani font) with **real readings**, updated every
-      second on a background thread. Four tabs:
+- [x] NitroSense-style redesign with **real readings**, updated every
+      second on a background thread.
+- [x] Second redesign (the first looked too plain). The look now:
+  - A tachometer dial in the middle of Home: outer ring = CPU temp, inner
+    ring = GPU temp, radial LED segments, and a red glow that gets
+    stronger as the CPU heats up.
+  - One heat scale for all heat and load: amber `#ffb000` -> orange
+    `#ff6a00` -> nitro red `#ff1a3c`, on true black with carbon fibre.
+  - Font: Chakra Petch (SIL OFL, cut corners like the logo). Big numbers
+    are bold italic, leaning forward like a speedometer.
+  - Slanted buttons and tabs, slanted LED bars, few boxes.
+  Four tabs:
   - **Home:** GPU clock ring, GPU/CPU usage charts, logo and current mode,
     temperature rings (GPU, CPU, system), sidebar with status, monitoring
     tiles and battery.

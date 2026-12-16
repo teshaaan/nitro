@@ -1,8 +1,8 @@
-// Modes & Fans: the four performance modes and fan control.
+// Modes & fans: the four performance modes, the fans, and fan control.
 
 import { Theme, Fmt } from "../theme.slint";
 import { Live, Control, PerfMode, FanMode } from "../data.slint";
-import { Frame, Ring, ChoiceButton, FanSlider, InfoRow } from "../widgets.slint";
+import { Label, Section, Figure, Tach, Slant, FanSlider, Readout } from "../widgets.slint";
 
 export component ModesPage inherits VerticalLayout {
     // The fan setting picked here. It starts as what the laptop is doing.
@@ -10,146 +10,103 @@ export component ModesPage inherits VerticalLayout {
     property <float> cpu-fan: 50;
     property <float> gpu-fan: 50;
 
-    padding: 18px;
+    padding: 28px;
+    padding-top: 22px;
     spacing: 18px;
 
-    Frame {
-        title: "PERFORMANCE MODE";
-        height: 210px;
-        HorizontalLayout {
-            padding: 22px;
-            padding-top: 52px;
-            spacing: 14px;
-            ChoiceButton {
-                text: "ECO";
-                icon: "\u{f06c}";
-                icon-size: 30px;
-                hint: "Longest battery life";
-                selected: Control.mode-known && Control.mode == PerfMode.eco;
-                clicked => { Control.set-mode(PerfMode.eco); }
-            }
-            ChoiceButton {
-                text: "QUIET";
-                icon: "\u{f186}";
-                icon-size: 30px;
-                hint: "Silent, cooler fans";
-                selected: Control.mode-known && Control.mode == PerfMode.quiet;
-                clicked => { Control.set-mode(PerfMode.quiet); }
-            }
-            ChoiceButton {
-                text: "BALANCED";
-                icon: "\u{f0e4}";
-                icon-size: 30px;
-                hint: "Everyday use";
-                selected: Control.mode-known && Control.mode == PerfMode.balanced;
-                clicked => { Control.set-mode(PerfMode.balanced); }
-            }
-            ChoiceButton {
-                text: "PERFORMANCE";
-                icon: "\u{f0e7}";
-                icon-size: 30px;
-                hint: "Maximum power";
-                selected: Control.mode-known && Control.mode == PerfMode.performance;
-                clicked => { Control.set-mode(PerfMode.performance); }
-            }
+    Section { text: "Performance mode"; }
+    HorizontalLayout {
+        spacing: 8px;
+        height: 128px;
+        for m in [
+            { mode: PerfMode.eco, name: "Eco", hint: "Longest battery life. The laptop runs cool and slow." },
+            { mode: PerfMode.quiet, name: "Quiet", hint: "Keeps the fans low for calls and late nights." },
+            { mode: PerfMode.balanced, name: "Balanced", hint: "Good speed with sensible fan noise." },
+            { mode: PerfMode.performance, name: "Performance", hint: "Full CPU and GPU power for games." },
+        ]: Slant {
+            text: m.name;
+            hint: m.hint;
+            text-size: 30px;
+            selected: Control.mode-known && Control.mode == m.mode;
+            clicked => { Control.set-mode(m.mode); }
         }
     }
 
+    Rectangle { height: 8px; }
+    Section { text: "Fans"; }
     HorizontalLayout {
-        spacing: 18px;
+        spacing: 36px;
         vertical-stretch: 1;
 
-        Frame {
-            title: "FAN SPEED";
+        for fan in [
+            { name: "CPU fan", side: "Right side", rpm: Live.fans.cpu-rpm, temp: Live.temps.cpu },
+            { name: "GPU fan", side: "Left side", rpm: Live.fans.gpu-rpm, temp: Live.temps.gpu },
+        ]: VerticalLayout {
             horizontal-stretch: 1;
-            HorizontalLayout {
-                padding-top: 40px;
-                alignment: space-around;
-                for fan in [
-                    { name: "CPU FAN", side: "Fan 1 · right side", rpm: Live.fans.cpu-rpm, temp: Live.temps.cpu },
-                    { name: "GPU FAN", side: "Fan 2 · left side", rpm: Live.fans.gpu-rpm, temp: Live.temps.gpu },
-                ]: VerticalLayout {
+            spacing: 4px;
+            Tach {
+                vertical-stretch: 1;
+                size: min(self.width, self.height);
+                segments: 56;
+                // About 8000 rpm is the most these fans do.
+                value: fan.rpm / 8000;
+                VerticalLayout {
                     alignment: center;
-                    spacing: 8px;
-                    Ring {
-                        size: 230px;
-                        // About 8000 RPM is the most these fans do.
-                        value: fan.rpm / 8000;
-                        caption: fan.name;
-                        big: fan.rpm;
-                        unit: "RPM";
-                    }
-                    Text { text: fan.side; color: Theme.muted; font-size: 15px; horizontal-alignment: center; }
-                    Text {
-                        text: (fan.temp >= 0 ? round(fan.temp) + " °C" : "GPU sleeping");
-                        color: Theme.text;
-                        font-size: 18px;
-                        font-weight: 600;
-                        horizontal-alignment: center;
-                    }
+                    Label { text: fan.name; horizontal-alignment: center; font-size: Theme.body; }
+                    Figure { alignment: center; value: fan.rpm; size: Theme.figure * 1.3; }
+                    Label { text: "rpm"; horizontal-alignment: center; }
                 }
+            }
+            Label {
+                text: fan.side + ", " + (fan.temp >= 0 ? round(fan.temp) + " °C" : "GPU asleep");
+                horizontal-alignment: center;
+                font-size: Theme.body;
             }
         }
 
-        Frame {
-            title: "FAN CONTROL";
-            width: 470px;
-            VerticalLayout {
-                padding: 24px;
-                padding-top: 54px;
-                spacing: 20px;
-
-                HorizontalLayout {
-                    spacing: 8px;
-                    height: 52px;
-                    ChoiceButton {
-                        text: "AUTO";
-                        enabled: Live.fans.available;
-                        selected: root.picked == FanMode.auto;
-                        clicked => { root.picked = FanMode.auto; Control.set-fan-mode(FanMode.auto); }
-                    }
-                    ChoiceButton {
-                        text: "MAX";
-                        enabled: Live.fans.available;
-                        selected: root.picked == FanMode.max;
-                        clicked => { root.picked = FanMode.max; Control.set-fan-mode(FanMode.max); }
-                    }
-                    ChoiceButton {
-                        text: "CUSTOM";
-                        enabled: Live.fans.available;
-                        selected: root.picked == FanMode.custom;
-                        clicked => { root.picked = FanMode.custom; Control.set-fan-mode(FanMode.custom); }
-                    }
+        VerticalLayout {
+            width: 460px;
+            spacing: 22px;
+            HorizontalLayout {
+                spacing: 6px;
+                height: 58px;
+                for f in [
+                    { mode: FanMode.auto, name: "Auto" },
+                    { mode: FanMode.max, name: "Max" },
+                    { mode: FanMode.custom, name: "Custom" },
+                ]: Slant {
+                    text: f.name;
+                    enabled: Live.fans.available;
+                    selected: root.picked == f.mode;
+                    clicked => { root.picked = f.mode; Control.set-fan-mode(f.mode); }
                 }
-
-                FanSlider {
-                    label: "CPU fan";
-                    active: Live.fans.available && root.picked == FanMode.custom;
-                    value <=> root.cpu-fan;
-                    changed => { Control.set-fan-speed(root.cpu-fan, root.gpu-fan); }
-                }
-                FanSlider {
-                    label: "GPU fan";
-                    active: Live.fans.available && root.picked == FanMode.custom;
-                    value <=> root.gpu-fan;
-                    changed => { Control.set-fan-speed(root.cpu-fan, root.gpu-fan); }
-                }
-
-                Rectangle { vertical-stretch: 1; }
-                InfoRow {
-                    label: "Fans right now";
-                    value: Live.fans.available ? Control.fan-name(Control.fan-mode) : "No control";
-                }
-                Text {
-                    text: !Live.fans.available
-                        ? "Fan control needs the patched driver. Run driver/load.sh (until reboot)."
-                        : root.picked == FanMode.auto ? "The laptop picks the fan speed from the temperature."
-                        : root.picked == FanMode.max ? "Both fans at full speed. Loud, but coolest."
-                        : "Set each fan yourself. 30% is the minimum, to keep the laptop safe.";
-                    color: Live.fans.available ? Theme.muted : Theme.warn;
-                    font-size: 15px;
-                    wrap: word-wrap;
-                }
+            }
+            FanSlider {
+                label: "CPU fan speed";
+                active: Live.fans.available && root.picked == FanMode.custom;
+                value <=> root.cpu-fan;
+                changed => { Control.set-fan-speed(root.cpu-fan, root.gpu-fan); }
+            }
+            FanSlider {
+                label: "GPU fan speed";
+                active: Live.fans.available && root.picked == FanMode.custom;
+                value <=> root.gpu-fan;
+                changed => { Control.set-fan-speed(root.cpu-fan, root.gpu-fan); }
+            }
+            Text {
+                text: !Live.fans.available
+                    ? "Fan control needs the patched driver. Run driver/load.sh (it lasts until you restart)."
+                    : root.picked == FanMode.auto ? "The laptop sets the fan speed from the temperature."
+                    : root.picked == FanMode.max ? "Both fans at full speed: loud, but the coolest."
+                    : "Set each fan yourself. The dark segments are below 30%, which is blocked to keep the laptop safe.";
+                color: Live.fans.available ? Theme.ash : Theme.amber;
+                font-size: Theme.body;
+                wrap: word-wrap;
+            }
+            Rectangle { vertical-stretch: 1; }
+            Readout {
+                label: "Fans right now";
+                value: Live.fans.available ? Control.fan-name(Control.fan-mode) : "No control";
             }
         }
     }

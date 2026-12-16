@@ -1,13 +1,16 @@
 // The Nitro window: a top bar with tabs, and one page at a time.
 // The look is in this folder; the data comes from Rust (see data.slint).
 
-import "fonts/Rajdhani-Medium.ttf";
-import "fonts/Rajdhani-SemiBold.ttf";
-import "fonts/Rajdhani-Bold.ttf";
+import "fonts/ChakraPetch-Regular.ttf";
+import "fonts/ChakraPetch-Medium.ttf";
+import "fonts/ChakraPetch-SemiBold.ttf";
+import "fonts/ChakraPetch-SemiBoldItalic.ttf";
+import "fonts/ChakraPetch-Bold.ttf";
+import "fonts/ChakraPetch-BoldItalic.ttf";
 
 import { Theme } from "theme.slint";
 import { Live, Control, PerfMode, FanMode } from "data.slint";
-import { TabButton } from "widgets.slint";
+import { Tab, Label } from "widgets.slint";
 import { HomePage } from "pages/home.slint";
 import { ModesPage } from "pages/modes.slint";
 import { BatteryPage } from "pages/battery.slint";
@@ -19,33 +22,61 @@ export { Live, Control, PerfMode, FanMode }
 export component App inherits Window {
     title: "Nitro";
     icon: @image-url("logo.svg");
-    default-font-family: "Rajdhani";
+    default-font-family: "Chakra Petch";
     preferred-width: 1400px;
     preferred-height: 840px;
     min-width: 1280px;
     min-height: 780px;
-    background: @radial-gradient(circle, #2a0f07 0%, #120604 55%, #080302 100%);
+    background: Theme.void;
 
-    // Which tab is open: 0 Home, 1 Modes & Fans, 2 Battery, 3 Monitoring.
+    // Which tab is open: 0 Home, 1 Modes & fans, 2 Battery, 3 Monitoring.
     in-out property <int> page: 0;
+
+    // Carbon fibre over the whole window.
+    Image {
+        width: parent.width;
+        height: parent.height;
+        source: @image-url("carbon.svg");
+        horizontal-tiling: repeat;
+        vertical-tiling: repeat;
+        opacity: 0.9;
+    }
+    // A red glow coming down from the top bar.
+    Rectangle {
+        y: -parent.height * 0.55;
+        x: parent.width * 0.1;
+        width: parent.width * 0.8;
+        height: parent.height * 0.9;
+        border-radius: self.height / 2;
+        background: @radial-gradient(circle, #ff1a3c2e 0%, #ff1a3c0a 45%, #00000000 70%);
+    }
 
     VerticalLayout {
         // Top bar.
         Rectangle {
-            height: 60px;
-            background: Theme.topbar;
+            height: 64px;
             HorizontalLayout {
-                padding-left: 22px;
-                padding-right: 22px;
-                spacing: 8px;
+                padding-left: 28px;
+                padding-right: 28px;
+                spacing: 6px;
                 Image {
                     source: @image-url("logo.svg");
-                    width: 34px;
-                    height: 34px;
-                    y: 13px;
+                    width: 30px;
+                    height: 30px;
+                    y: 17px;
                 }
-                Rectangle { width: 18px; }
-                for name[i] in ["Home", "Modes & Fans", "Battery", "Monitoring"]: TabButton {
+                Text {
+                    text: "Nitro";
+                    color: Theme.bone;
+                    font-size: 26px;
+                    font-weight: 700;
+                    font-italic: true;
+                    vertical-alignment: center;
+                }
+                Rectangle { width: 28px; }
+                for name[i] in ["Home", "Modes & fans", "Battery", "Monitoring"]: Tab {
+                    y: 14px;
+                    height: 36px;
                     text: name;
                     active: root.page == i;
                     clicked => { root.page = i; }
@@ -55,24 +86,23 @@ export component App inherits Window {
                     alignment: center;
                     Text {
                         text: "Acer Nitro V15";
-                        color: Theme.text;
-                        font-size: 17px;
+                        color: Theme.bone;
+                        font-size: 16px;
                         font-weight: 600;
                         horizontal-alignment: right;
                     }
-                    Text {
+                    Label {
                         text: "ANV15-51";
-                        color: Theme.muted;
-                        font-size: 14px;
                         horizontal-alignment: right;
                     }
                 }
             }
-        }
-        // A thin orange line under the top bar.
-        Rectangle {
-            height: 1px;
-            background: @linear-gradient(90deg, #ff6a1f00 0%, #ff6a1f88 50%, #ff6a1f00 100%);
+            // A red line under the top bar, brightest in the middle.
+            Rectangle {
+                y: parent.height - 2px;
+                height: 2px;
+                background: @linear-gradient(90deg, #ff1a3c00 0%, #ff1a3c 50%, #ff1a3c00 100%);
+            }
         }
 
         // The open page.
@@ -88,17 +118,17 @@ export component App inherits Window {
 
         // A message bar at the bottom, shown when Rust has something to say.
         if Control.notice != "": Rectangle {
-            height: 38px;
-            background: #2a130c;
+            height: 40px;
+            background: #1a0a0c;
             Rectangle {
                 y: 0;
                 height: 1px;
-                background: Theme.frame;
+                background: Theme.nitro;
             }
             Text {
                 text: Control.notice;
                 color: Theme.amber;
-                font-size: 16px;
+                font-size: Theme.body;
             }
         }
     }

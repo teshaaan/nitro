@@ -1,26 +1,41 @@
-// Colours and small text helpers, shared by every page.
-// A warm black-and-orange look, in the spirit of NitroSense.
+// Colours, type sizes and text helpers, shared by every page.
+//
+// The idea: Nitro is about heat and boost. Everything that measures heat or
+// load uses one scale, amber (cool) -> orange -> nitro red (hot), and big
+// numbers lean forward like a speedometer (Chakra Petch bold italic).
 
 export global Theme {
-    out property <color> bg: #0c0504;
-    out property <color> topbar: #070302;
-    out property <color> panel: #1b0c08;
-    out property <color> panel-raised: #2a140d;
-    out property <color> sidebar: #1f0e09;
-    out property <color> frame: #5c2612;
-    out property <color> line: #3a1a10;
-    out property <color> orange: #ff6a1f;
-    out property <color> amber: #ffb01f;
-    out property <color> red: #ff1f2e;
-    out property <color> text: #f7ede7;
-    out property <color> muted: #b99486;
-    out property <color> dim: #73503f;
-    out property <color> good: #3ddc84;
-    out property <color> warn: #ffb01f;
+    // Base
+    out property <color> void: #000000;
+    out property <color> surface: #0f0b0b;
+    out property <color> surface-hi: #191212;
+    out property <color> rule: #2a1f1e;
+    // The heat scale
+    out property <color> amber: #ffb000;
+    out property <color> ember: #ff6a00;
+    out property <color> nitro: #ff1a3c;
+    out property <color> nitro-deep: #8f0018;
+    // Text
+    out property <color> bone: #f2ece9;
+    out property <color> ash: #8c7f7c;
+    out property <color> smoke: #3a2f2e;
+    // Status
+    out property <color> ok: #6ee7a8;
+
     out property <string> icon-font: "JetBrainsMono Nerd Font";
 
-    // The arc colours: amber at the bottom, red at the top.
-    out property <brush> heat: @linear-gradient(0deg, #ffb01f 0%, #ff6a1f 45%, #ff1f2e 100%);
+    // Type scale (px): label, body, title, figure, hero.
+    out property <length> label: 14px;
+    out property <length> body: 16px;
+    out property <length> title: 22px;
+    out property <length> figure: 44px;
+    out property <length> hero: 88px;
+
+    // The colour for a point on the heat scale, 0 (cool) to 1 (hot).
+    public pure function heat(t: float) -> color {
+        return t < 0.5 ? Theme.amber.mix(Theme.ember, 1 - t * 2)
+            : Theme.ember.mix(Theme.nitro, 1 - (t - 0.5) * 2);
+    }
 }
 
 // Turns numbers into text. A value below 0 means "no reading" and shows "--".

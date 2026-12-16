@@ -1,245 +1,234 @@
-// Home: GPU and usage on the left, logo and mode in the middle,
-// temperatures on the right, and a summary sidebar.
+// Home: processor and graphics on the left, the big dial in the middle,
+// fans, memory and battery on the right, and the mode shifter underneath.
 
 import { Theme, Fmt } from "../theme.slint";
 import { Live, Control, PerfMode } from "../data.slint";
-import { Frame, Ring, Chart, Bar, Tile, Card, ChoiceButton, InfoRow } from "../widgets.slint";
+import { Label, Figure, SegBar, Tach, Chart, Readout, Slant } from "../widgets.slint";
 
-export component HomePage inherits HorizontalLayout {
-    // Ask the window to open another page (1 = Modes & Fans, 2 = Battery, 3 = Monitoring).
-    callback open-page(int);
+// The centrepiece: CPU temperature on the outer ring, GPU on the inner one,
+// and a glow behind it that gets stronger as the CPU heats up.
+component Dial inherits Rectangle {
+    in property <length> size;
+    property <float> cpu: max(0, Live.temps.cpu) / 100;
+    property <float> gpu: max(0, Live.temps.gpu) / 100;
 
-    // Show the NVIDIA GPU when it's awake, otherwise the Intel one.
-    property <bool> nv: Live.nvidia.awake && Live.nvidia.has-stats;
-    property <float> gpu-mhz: root.nv ? Live.nvidia.mhz : Live.intel.mhz;
-    property <float> gpu-max: root.nv ? Live.nvidia.max-mhz : Live.intel.max-mhz;
-
-    padding: 18px;
-    spacing: 18px;
-
-    // Left: GPU clock, usage charts, memory.
-    Frame {
-        width: 330px;
-        VerticalLayout {
-            padding: 22px;
-            padding-top: 46px;
-            spacing: 16px;
-            Ring {
-                size: 230px;
-                value: root.gpu-max > 0 ? root.gpu-mhz / root.gpu-max : 0;
-                caption: "GPU Frequency";
-                big: round(root.gpu-mhz);
-                unit: "MHz";
-            }
-            Text {
-                text: root.nv ? Live.nvidia.name : "Intel UHD Graphics";
-                color: Theme.muted;
-                font-size: 15px;
-                horizontal-alignment: center;
-            }
-            HorizontalLayout {
-                spacing: 12px;
-                VerticalLayout {
-                    spacing: 6px;
-                    alignment: start;
-                    Chart {
-                        height: 64px;
-                        line: Live.gpu-chart-line;
-                        area: Live.gpu-chart-area;
-                    }
-                    Text { text: "GPU Usage"; color: Theme.muted; font-size: 15px; horizontal-alignment: center; }
-                    Text { text: Fmt.whole(Live.gpu-usage) + "%"; color: Theme.text; font-size: 22px; font-weight: 700; horizontal-alignment: center; }
-                }
-                VerticalLayout {
-                    spacing: 6px;
-                    alignment: start;
-                    Chart {
-                        height: 64px;
-                        line: Live.cpu.chart-line;
-                        area: Live.cpu.chart-area;
-                    }
-                    Text { text: "CPU Usage"; color: Theme.muted; font-size: 15px; horizontal-alignment: center; }
-                    Text { text: Fmt.whole(Live.cpu.usage) + "%"; color: Theme.text; font-size: 22px; font-weight: 700; horizontal-alignment: center; }
-                }
-            }
-            Rectangle { vertical-stretch: 1; }
-            InfoRow {
-                label: "Graphics in use";
-                value: root.nv ? "NVIDIA" : "Intel (NVIDIA sleeping)";
-            }
-            InfoRow {
-                label: "CPU clock";
-                value: Fmt.whole(Live.cpu.mhz) + " MHz";
-            }
-            VerticalLayout {
-                spacing: 8px;
-                InfoRow {
-                    label: "Memory";
-                    value: Fmt.one(Live.mem.used-gb) + " / " + Fmt.one(Live.mem.total-gb) + " GB";
-                }
-                Bar { value: Live.mem.percent / 100; }
-            }
-        }
+    // The heat glow.
+    Rectangle {
+        width: root.size * 1.25;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: @radial-gradient(circle,
+            Theme.nitro.with-alpha(0.10 + 0.40 * root.cpu) 0%,
+            Theme.nitro.with-alpha(0.04 + 0.10 * root.cpu) 40%,
+            #00000000 70%);
+        animate background { duration: 900ms; }
     }
-
-    // Middle: name, current mode, logo and quick mode buttons.
+    Tach {
+        size: root.size;
+        segments: 64;
+        inner: 82;
+        outer: 98;
+        value: root.cpu;
+    }
+    Tach {
+        size: root.size;
+        segments: 48;
+        inner: 66;
+        outer: 76;
+        value: root.gpu;
+        active: Live.temps.gpu >= 0;
+    }
+    // The dark core, with the logo and the mode.
+    Rectangle {
+        width: root.size * 0.56;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: @radial-gradient(circle, #1a0c0c 0%, #000000 100%);
+        border-width: 1px;
+        border-color: Theme.rule;
+    }
     VerticalLayout {
-        horizontal-stretch: 1;
-        min-width: 300px;
-        spacing: 6px;
-        HorizontalLayout {
-            alignment: center;
-            spacing: 10px;
-            Text { text: "NITRO"; color: Theme.red; font-size: 46px; font-weight: 700; letter-spacing: 3px; }
-            Text { text: "CONTROL"; color: Theme.orange; font-size: 46px; font-weight: 500; letter-spacing: 3px; }
+        alignment: center;
+        spacing: 4px;
+        Image {
+            source: @image-url("../logo.svg");
+            height: root.size * 0.17;
         }
-        Text {
-            text: "System Mode";
-            color: Theme.muted;
-            font-size: 17px;
+        Label {
+            text: "System mode";
             horizontal-alignment: center;
         }
         Text {
             text: Control.mode-known ? Control.mode-name(Control.mode) : "Unknown";
-            color: Theme.text;
-            font-size: 30px;
-            font-weight: 600;
-            letter-spacing: 1px;
+            color: Theme.bone;
+            font-size: root.size * 0.065;
+            font-weight: 700;
+            font-italic: true;
             horizontal-alignment: center;
         }
-        Rectangle {
-            vertical-stretch: 1;
-            min-height: 220px;
-            // A soft glow behind the logo.
-            Rectangle {
-                x: (parent.width - self.width) / 2;
-                y: (parent.height - self.height) / 2;
-                width: min(parent.width, parent.height) * 0.95;
-                height: self.width;
-                border-radius: self.width / 2;
-                background: @radial-gradient(circle, #ff2a1f44 0%, #ff2a1f10 45%, #00000000 70%);
+    }
+    // The open gap at the bottom of the rings holds their readings.
+    HorizontalLayout {
+        y: root.height / 2 + root.size * 0.34;
+        height: root.size * 0.14;
+        alignment: center;
+        spacing: root.size * 0.06;
+        VerticalLayout {
+            alignment: center;
+            Label { text: "CPU, outer ring"; horizontal-alignment: center; }
+            Figure {
+                alignment: center;
+                value: Fmt.whole(Live.temps.cpu);
+                unit: "°C";
+                size: root.size * 0.08;
+                color: Theme.heat(root.cpu);
             }
-            Image {
-                source: @image-url("../logo.svg");
-                x: (parent.width - self.width) / 2;
-                y: (parent.height - self.height) / 2;
-                width: min(parent.width * 0.6, parent.height * 0.75);
-                height: self.width;
+        }
+        VerticalLayout {
+            alignment: center;
+            Label { text: "GPU, inner ring"; horizontal-alignment: center; }
+            Figure {
+                alignment: center;
+                value: Live.temps.gpu >= 0 ? round(Live.temps.gpu) : "Off";
+                unit: Live.temps.gpu >= 0 ? "°C" : "";
+                size: root.size * 0.08;
+                color: Live.temps.gpu >= 0 ? Theme.heat(root.gpu) : Theme.ash;
+            }
+        }
+    }
+}
+
+// A labelled group in the side columns: a name, a big number, and details.
+component Block inherits VerticalLayout {
+    in property <string> name;
+    spacing: 6px;
+    alignment: start;
+    Label { text: root.name; font-size: Theme.body; }
+    @children
+}
+
+export component HomePage inherits HorizontalLayout {
+    // Ask the window to open another page (1 = Modes & fans, 2 = Battery, 3 = Monitoring).
+    callback open-page(int);
+
+    // Show the NVIDIA GPU's numbers when it's awake, otherwise Intel's.
+    property <bool> nv: Live.nvidia.awake && Live.nvidia.has-stats;
+
+    padding: 28px;
+    padding-top: 22px;
+    spacing: 28px;
+
+    // Left: processor and graphics.
+    VerticalLayout {
+        width: 290px;
+        spacing: 26px;
+        Block {
+            name: "Processor";
+            Figure {
+                value: Fmt.whole(Live.cpu.usage);
+                unit: "% load";
+                size: Theme.hero;
+                color: Theme.heat(Live.cpu.usage / 100);
+            }
+            Chart { height: 70px; line: Live.cpu.chart-line; area: Live.cpu.chart-area; }
+            Readout { label: "Clock"; value: Fmt.whole(Live.cpu.mhz) + " MHz"; }
+            Readout { label: "Temperature"; value: Fmt.whole(Live.temps.cpu) + " °C"; }
+        }
+        Block {
+            name: root.nv ? "Graphics: NVIDIA" : "Graphics: Intel (NVIDIA asleep)";
+            Figure {
+                value: Fmt.whole(Live.gpu-usage);
+                unit: "% load";
+                size: Theme.figure * 1.4;
+                color: Theme.heat(Live.gpu-usage / 100);
+            }
+            Chart { height: 56px; line: Live.gpu-chart-line; area: Live.gpu-chart-area; }
+            Readout {
+                label: "Clock";
+                value: Fmt.whole(root.nv ? Live.nvidia.mhz : Live.intel.mhz) + " MHz";
+            }
+            Readout { label: "System sensor"; value: Fmt.whole(Live.temps.system) + " °C"; }
+        }
+        Rectangle { vertical-stretch: 1; }
+    }
+
+    // Middle: the dial and the mode shifter.
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: 18px;
+        dial-space := Rectangle {
+            vertical-stretch: 1;
+            // Placed by x and y, so the dial's contents don't change how
+            // much space the layout gives it.
+            Dial {
+                x: 0;
+                y: 0;
+                width: dial-space.width;
+                height: dial-space.height;
+                size: min(dial-space.width, dial-space.height) * 0.92;
             }
         }
         HorizontalLayout {
-            spacing: 8px;
-            ChoiceButton {
-                text: "ECO";
-                selected: Control.mode-known && Control.mode == PerfMode.eco;
-                clicked => { Control.set-mode(PerfMode.eco); }
-            }
-            ChoiceButton {
-                text: "QUIET";
-                selected: Control.mode-known && Control.mode == PerfMode.quiet;
-                clicked => { Control.set-mode(PerfMode.quiet); }
-            }
-            ChoiceButton {
-                text: "BALANCED";
-                selected: Control.mode-known && Control.mode == PerfMode.balanced;
-                clicked => { Control.set-mode(PerfMode.balanced); }
-            }
-            ChoiceButton {
-                text: "PERFORMANCE";
-                selected: Control.mode-known && Control.mode == PerfMode.performance;
-                clicked => { Control.set-mode(PerfMode.performance); }
+            spacing: 6px;
+            height: 72px;
+            for m in [
+                { mode: PerfMode.eco, name: "Eco", hint: "Battery first" },
+                { mode: PerfMode.quiet, name: "Quiet", hint: "Low fan noise" },
+                { mode: PerfMode.balanced, name: "Balanced", hint: "Everyday" },
+                { mode: PerfMode.performance, name: "Performance", hint: "Full power" },
+            ]: Slant {
+                text: m.name;
+                hint: m.hint;
+                selected: Control.mode-known && Control.mode == m.mode;
+                clicked => { Control.set-mode(m.mode); }
             }
         }
     }
 
-    // Right: the three temperature rings.
-    Frame {
-        width: 250px;
-        title: "TEMPERATURE";
-        VerticalLayout {
-            padding-top: 44px;
-            padding-bottom: 14px;
-            padding-right: 18px;
-            alignment: space-around;
-            for t in [
-                { name: "GPU", value: Live.temps.gpu },
-                { name: "CPU", value: Live.temps.cpu },
-                { name: "System", value: Live.temps.system },
-            ]: VerticalLayout {
-                spacing: 0px;
-                Ring {
-                    size: 170px;
-                    value: t.value / 100;
-                    active: t.value >= 0;
-                    big: t.value >= 0 ? round(t.value) : "OFF";
-                    unit: t.value >= 0 ? "°C" : "sleeping";
-                }
-                Text {
-                    text: t.name;
-                    color: Theme.muted;
-                    font-size: 16px;
-                    horizontal-alignment: right;
-                }
+    // Right: fans, memory, battery.
+    VerticalLayout {
+        width: 290px;
+        spacing: 26px;
+        for fan in [
+            { name: "CPU fan, right side", rpm: Live.fans.cpu-rpm },
+            { name: "GPU fan, left side", rpm: Live.fans.gpu-rpm },
+        ]: Block {
+            name: fan.name;
+            Figure { value: fan.rpm; unit: "rpm"; size: Theme.figure; }
+            // About 8000 rpm is the most these fans do.
+            SegBar { value: fan.rpm / 8000; segments: 20; }
+        }
+        Block {
+            name: "Memory";
+            Figure {
+                value: Fmt.whole(Live.mem.percent);
+                unit: "%";
+                size: Theme.figure;
+                color: Theme.heat(Live.mem.percent / 100);
+            }
+            SegBar { value: Live.mem.percent / 100; segments: 20; }
+            Readout { label: "In use"; value: Fmt.one(Live.mem.used-gb) + " of " + Fmt.one(Live.mem.total-gb) + " GB"; }
+        }
+        Block {
+            name: "Battery";
+            Figure {
+                value: Live.battery.present ? round(Live.battery.percent) : "--";
+                unit: "%";
+                size: Theme.figure;
+                // Low charge is the hot end of the scale.
+                color: Live.battery.percent < 20 ? Theme.nitro : Theme.bone;
+            }
+            SegBar {
+                value: Live.battery.percent / 100;
+                segments: 20;
+                heat: false;
+                lit: Live.battery.plugged ? Theme.ok : (Live.battery.percent < 20 ? Theme.nitro : Theme.amber);
+            }
+            Readout {
+                label: Live.battery.status;
+                value: Live.battery.time-text;
             }
         }
-    }
-
-    // Sidebar: mode and fans, monitoring tiles, battery.
-    Rectangle {
-        width: 300px;
-        background: Theme.sidebar;
-        VerticalLayout {
-            padding: 12px;
-            spacing: 14px;
-            Card {
-                title: "Status";
-                open-details => { root.open-page(1); }
-                InfoRow {
-                    label: "Mode";
-                    value: Control.mode-known ? Control.mode-name(Control.mode) : "Unknown";
-                }
-                InfoRow {
-                    label: "Fan";
-                    value: Live.fans.available ? Control.fan-name(Control.fan-mode) : "No control";
-                }
-            }
-            Card {
-                title: "Monitoring";
-                open-details => { root.open-page(3); }
-                GridLayout {
-                    spacing: 6px;
-                    Row {
-                        Tile { label: "GPU"; value: Fmt.whole(Live.gpu-usage); unit: "%"; }
-                        Tile { label: "GPU"; value: Fmt.whole(Live.temps.gpu); unit: "°C"; }
-                        Tile { label: "CPU"; value: Fmt.whole(Live.cpu.usage); unit: "%"; }
-                    }
-                    Row {
-                        Tile { label: "CPU"; value: Fmt.whole(Live.temps.cpu); unit: "°C"; }
-                        Tile { label: "System"; value: Fmt.whole(Live.temps.system); unit: "°C"; }
-                        Tile { label: "RAM"; value: Fmt.whole(Live.mem.percent); unit: "%"; }
-                    }
-                }
-            }
-            Card {
-                title: "Battery";
-                open-details => { root.open-page(2); }
-                HorizontalLayout {
-                    spacing: 10px;
-                    Text {
-                        text: Live.battery.present ? round(Live.battery.percent) + "%" : "--";
-                        color: Theme.text;
-                        font-size: 34px;
-                        font-weight: 700;
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        Text { text: Live.battery.status; color: Theme.text; font-size: 16px; horizontal-alignment: right; }
-                        Text { text: Live.battery.time-text; color: Theme.muted; font-size: 14px; horizontal-alignment: right; }
-                    }
-                }
-                Bar { value: Live.battery.percent / 100; }
-            }
-            Rectangle { vertical-stretch: 1; }
-        }
+        Rectangle { vertical-stretch: 1; }
     }
 }

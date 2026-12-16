@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
+  <!-- A carbon-fibre weave, tiled across the background. -->
+  <rect width="8" height="8" fill="#050404"/>
+  <rect x="0" y="0" width="4" height="2" fill="#0d0b0b"/>
+  <rect x="4" y="2" width="4" height="2" fill="#0d0b0b"/>
+  <rect x="0" y="4" width="4" height="2" fill="#0a0808"/>
+  <rect x="4" y="6" width="4" height="2" fill="#0a0808"/>
+  <rect x="0" y="2" width="2" height="4" fill="#080707"/>
+  <rect x="6" y="4" width="2" height="4" fill="#080707"/>
+</svg>
