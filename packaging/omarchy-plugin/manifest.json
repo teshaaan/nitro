@@ -4,7 +4,6 @@
   "name": "NitroSense",
   "version": "1.0.0",
   "author": "teshaaan",
-  "license": "MIT",
   "description": "The NitroSense logo in the bar. Click it to open NitroSense.",
   "kinds": ["bar-widget"],
   "entryPoints": { "barWidget": "BarWidget.qml" },
