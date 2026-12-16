@@ -39,7 +39,9 @@ impl IntelSampler {
     pub fn read(&mut self) -> Option<IntelGpu> {
         let card = intel_card()?;
         let mut gpu = IntelGpu {
-            mhz: read_number(card.join("gt_act_freq_mhz"))?,
+            // The clock it runs at when awake. (gt_act_freq_mhz reads 0 while
+            // it rests between frames, which looks broken on screen.)
+            mhz: read_number(card.join("gt_cur_freq_mhz"))?,
             max_mhz: read_number(card.join("gt_max_freq_mhz")).unwrap_or(0.0),
             busy_percent: None,
         };
