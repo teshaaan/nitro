@@ -7,11 +7,32 @@
 // `nitrod --fans-auto` afterwards (ExecStopPost in packaging/nitrod.service).
 
 use std::future::pending;
+use std::thread;
+use std::time::Duration;
 
 use nitro::control::{self, FanSetting, Fans};
-use nitro::sensors::Mode;
+use nitro::sensors::{self, FanMode, Mode};
 use nitro::service::{BUS_NAME, PATH};
 use zbus::fdo;
+
+/// In Custom mode the firmware stops speeding the fans up when it gets hot.
+/// If the CPU or GPU reaches this, nitrod gives control back to the firmware.
+const TOO_HOT: f32 = 90.0;
+
+/// Watches the temperatures while the fans are in Custom mode.
+fn start_heat_guard() {
+    thread::spawn(|| {
+        loop {
+            thread::sleep(Duration::from_secs(2));
+            let s = sensors::read();
+            let hottest = s.cpu_temp.into_iter().chain(s.gpu_temp).fold(0.0, f32::max);
+            if s.fan_mode == Some(FanMode::Custom) && hottest >= TOO_HOT {
+                eprintln!("{hottest:.0} °C with custom fan speed: switching the fans back to automatic.");
+                fans_auto();
+            }
+        }
+    });
+}
 
 /// Puts the fans back to automatic, if there's fan control at all.
 fn fans_auto() {
@@ -98,6 +119,7 @@ fn main() {
 
     // Start from a known state.
     fans_auto();
+    start_heat_guard();
 
     let result = zbus::block_on(async {
         let _connection = zbus::connection::Builder::system()

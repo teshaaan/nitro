@@ -102,10 +102,10 @@ export component ModesPage inherits VerticalLayout {
             }
             Text {
                 text: !Live.fans.available
-                    ? "Fan control needs the patched driver. Run driver/load.sh (it lasts until you restart)."
+                    ? "Fan control needs the patched driver. Install it with driver/install-dkms.sh."
                     : root.picked == FanMode.auto ? "The laptop sets the fan speed from the temperature."
                     : root.picked == FanMode.max ? "Both fans at full speed: loud, but the coolest."
-                    : "Set each fan yourself. The dark segments are below 30%, which is blocked to keep the laptop safe.";
+                    : "Set each fan yourself, from 30% up. If the CPU or GPU reaches 90 °C, the fans go back to Auto.";
                 color: Live.fans.available ? Theme.ash : Theme.amber;
                 font-size: Theme.body;
                 wrap: word-wrap;
