@@ -1,41 +1,81 @@
-use std::fs;
-use std::path::PathBuf;
+// `cargo run`: prints everything the nitro library can read, once.
 
-// Look through /sys/class/hwmon/ and find the folder whose "name" file says "acer"
-fn find_acer_sensors() -> Option<PathBuf> {
-    for entry in fs::read_dir("/sys/class/hwmon").ok()?.flatten() {
-        let path = entry.path();
-        let name = fs::read_to_string(path.join("name")).unwrap_or_default();
-        if name.trim() == "acer" {
-            return Some(path);
-        }
+use std::thread::sleep;
+use std::time::Duration;
+
+use nitro::gpu::Nvidia;
+use nitro::memory::kb_to_gb;
+use nitro::Sampler;
+
+// Shows an optional number, or "--" when it's missing.
+fn show(value: Option<f32>, unit: &str) -> String {
+    match value {
+        Some(v) => format!("{v:.0}{unit}"),
+        None => "--".to_string(),
     }
-    None
-}
-
-// Read a file and turn its text into a number
-fn read_number(path: PathBuf) -> Option<i64> {
-    fs::read_to_string(path).ok()?.trim().parse().ok()
 }
 
 fn main() {
-    let mode = fs::read_to_string("/sys/firmware/acpi/platform_profile")
-        .unwrap_or_else(|_| "unknown".to_string());
-    println!("Mode: {}", mode.trim());
+    let mut sampler = Sampler::default();
+    sampler.sample(); // CPU and Intel GPU usage need two readings...
+    sleep(Duration::from_millis(500)); // ...taken a moment apart.
+    let status = sampler.sample();
+    let s = &status.sensors;
 
-    let Some(acer) = find_acer_sensors() else {
-        println!("Acer sensors not found. Is predator_v4=1 turned on?");
-        return;
-    };
+    println!("Mode:    {:?}", s.mode);
+    println!("Fans:    {:?} (None = patched driver not loaded)", s.fan_mode);
+    println!(
+        "Temps:   CPU {}  GPU {}  System {}  RAM {}  SSD {}",
+        show(s.cpu_temp, "°C"),
+        show(s.gpu_temp, "°C"),
+        show(s.system_temp, "°C"),
+        show(s.ram_temp, "°C"),
+        show(s.ssd_temp, "°C"),
+    );
+    println!(
+        "Fan RPM: CPU {}  GPU {}",
+        show(s.cpu_fan_rpm.map(|r| r as f32), ""),
+        show(s.gpu_fan_rpm.map(|r| r as f32), ""),
+    );
+    println!("CPU:     {} used, {}", show(status.cpu_usage, "%"), show(status.cpu_mhz, " MHz"));
 
-    for i in 1..=3 {
-        if let Some(t) = read_number(acer.join(format!("temp{i}_input"))) {
-            println!("Temp {i}: {} °C", t / 1000);
-        }
+    if let Some(m) = status.memory {
+        println!(
+            "RAM:     {:.1} / {:.1} GB ({:.0}%), swap {:.1} GB",
+            kb_to_gb(m.used_kb()),
+            kb_to_gb(m.total_kb),
+            m.used_percent(),
+            kb_to_gb(m.swap_used_kb()),
+        );
     }
-    for i in 1..=2 {
-        if let Some(rpm) = read_number(acer.join(format!("fan{i}_input"))) {
-            println!("Fan {i}: {rpm} RPM");
-        }
+    if let Some(b) = &status.battery {
+        println!(
+            "Battery: {:.0}% {:?}, {:.1} W, {} min left, health {}, {} cycles",
+            b.percent,
+            b.charging,
+            b.watts,
+            b.minutes_left.map_or("--".into(), |m| m.to_string()),
+            show(b.health_percent, "%"),
+            b.cycles.map_or("--".into(), |c| c.to_string()),
+        );
+    }
+    if let Some(i) = status.intel {
+        println!("Intel:   {} / {} MHz, {} busy", i.mhz, i.max_mhz, show(i.busy_percent, "%"));
+    }
+    match &status.nvidia {
+        Nvidia::Missing => println!("NVIDIA:  not found"),
+        Nvidia::Sleeping => println!("NVIDIA:  sleeping (saving power)"),
+        Nvidia::Awake(None) => println!("NVIDIA:  awake, but nvidia-smi didn't answer"),
+        Nvidia::Awake(Some(n)) => println!(
+            "NVIDIA:  {} {:.0}% load, {} / {} MHz, {} / {} MB VRAM, {} {}",
+            n.name,
+            n.load_percent,
+            n.mhz,
+            n.max_mhz,
+            n.vram_used_mb,
+            n.vram_total_mb,
+            show(n.watts, " W"),
+            n.pstate,
+        ),
     }
 }
