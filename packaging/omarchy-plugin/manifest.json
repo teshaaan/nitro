@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "nitrosense.launcher",
+  "name": "NitroSense",
+  "version": "1.0.0",
+  "author": "teshaaan",
+  "license": "MIT",
+  "description": "The NitroSense logo in the bar. Click it to open NitroSense.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "NitroSense",
+    "description": "Opens NitroSense (performance modes and fans)",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

@@ -33,6 +33,10 @@ fn main() -> Result<(), slint::PlatformError> {
     }
 
     let app = App::new()?;
+    // The Wayland app id: it matches packaging/nitrosense.desktop, so the
+    // desktop shows the right name and icon for the window. (It must be set
+    // after App::new, which starts Slint, and before the window is shown.)
+    slint::set_xdg_app_id("nitrosense")?;
     connect_buttons(&app);
     start_reading(&app);
     app.run()

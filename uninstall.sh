@@ -11,4 +11,7 @@ sudo systemctl daemon-reload
 sudo systemctl reload dbus
 rm -f "$HOME/.local/share/applications/nitrosense.desktop"
 rm -f "$HOME/.local/share/icons/hicolor/scalable/apps/nitrosense.svg"
+if command -v omarchy >/dev/null && [[ -d $HOME/.config/omarchy/plugins/nitrosense.launcher ]]; then
+    omarchy plugin remove nitrosense.launcher --yes || rm -rf "$HOME/.config/omarchy/plugins/nitrosense.launcher"
+fi
 echo "NitroSense is removed."

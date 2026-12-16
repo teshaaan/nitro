@@ -4,6 +4,7 @@
 #   /usr/share/dbus-1/system.d/...              who may talk to nitrod
 #   /etc/systemd/system/nitrod.service          starts nitrod at boot
 #   ~/.local/share/applications + icons         the app launcher entry
+#   ~/.config/omarchy/plugins/nitrosense.launcher   the logo in the Omarchy bar
 #
 # It asks for your password (sudo) for the system parts.
 set -euo pipefail
@@ -29,6 +30,17 @@ sudo systemctl restart nitrod
 echo "== Adding NitroSense to the app launcher"
 install -Dm644 packaging/nitrosense.desktop "$HOME/.local/share/applications/nitrosense.desktop"
 install -Dm644 ui/logo-small.svg "$HOME/.local/share/icons/hicolor/scalable/apps/nitrosense.svg"
+
+# On Omarchy: put the NitroSense logo on the right of the bar (click opens the app).
+if command -v omarchy >/dev/null; then
+    echo "== Adding the NitroSense logo to the Omarchy bar"
+    plugin="$HOME/.config/omarchy/plugins/nitrosense.launcher"
+    rm -rf "$plugin"
+    mkdir -p "$plugin"
+    cp -r packaging/omarchy-plugin/. "$plugin/"
+    omarchy plugin enable nitrosense.launcher --after omarchy.tray 2>/dev/null \
+        || omarchy plugin enable nitrosense.launcher || true
+fi
 
 echo
 systemctl --no-pager --lines=3 status nitrod || true

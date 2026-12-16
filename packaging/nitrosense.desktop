@@ -4,6 +4,7 @@ Name=NitroSense
 Comment=Performance modes, fan control and system monitor for the Acer Nitro V15
 Exec=nitro-gui
 Icon=nitrosense
+StartupWMClass=nitrosense
 Terminal=false
 Categories=System;Monitor;
 Keywords=fan;temperature;performance;battery;nitro;acer;
