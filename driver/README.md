@@ -18,6 +18,22 @@ sudo pacman -S --needed base-devel linux-headers   # build.sh tells you the exac
 
 To go back to the normal driver: reboot.
 
+## Make it permanent (DKMS)
+
+```bash
+sudo pacman -S --needed dkms
+./install-dkms.sh     # builds, installs, removes the predator_v4 option
+```
+
+DKMS rebuilds the driver whenever the kernel updates. Before each build,
+`dkms/prepare.sh` downloads the stock acer-wmi.c for the new kernel and
+applies the patch. If that fails, it uses the copy bundled at install time.
+
+`predator_v4=1` has to go: with it set, the driver uses a generic profile
+without fan control and ignores our model entry.
+
+To undo: `./uninstall-dkms.sh`, then reboot.
+
 ## What the fan files mean
 
 In the `acer` folder under `/sys/class/hwmon/`:

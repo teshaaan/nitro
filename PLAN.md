@@ -137,13 +137,16 @@ Omarchy, published on GitHub. It should be impressive, not just a basic tool:
   as "OFF".
 - RAM temp: hwmon `spd5118`. SSD temp: hwmon `nvme`.
 
-### Phase 0: confirm fan control (NEXT: DKMS)
+### Phase 0: confirm fan control
 - [x] Run driver/build.sh, load.sh and test-fans.sh, and record the results.
       **Fan control works** (2026-12-16, kernel 7.3.6-17-omarchy). See
       "Phase 0 results" below.
-- [ ] Make it permanent with DKMS (add `dkms.conf` so it
-      rebuilds on kernel updates), remove the `predator_v4` option, and
-      check that it survives a reboot.
+- [x] Make it permanent with DKMS: `driver/install-dkms.sh` (written
+      2026-12-16). On each kernel update `prepare.sh` downloads that kernel's
+      acer-wmi.c and patches it, or falls back to the bundled copy. It also
+      removes the `predator_v4` option (backed up as
+      `acer-wmi.conf.nitro-backup`).
+- [ ] You run `driver/install-dkms.sh` and check that it survives a reboot.
 - [ ] Reply in the upstream thread with the test results
       (a real kernel contribution, which would be good for the README).
 - [x] ~~If it doesn't work: fall back to modes-only~~ (not needed).
@@ -180,23 +183,30 @@ Omarchy, published on GitHub. It should be impressive, not just a basic tool:
 - [x] Find the "acer" hwmon folder by name.
 - [x] Read temps and fans into a `Status` struct (plus CPU, RAM, battery,
       Intel and NVIDIA GPUs, through `Sampler`). 13 unit tests.
-- [ ] Read (done) and set the platform profile, with a `Mode` enum. Hide
-      unsupported modes by testing what the firmware accepts.
-- [ ] Fan control: set auto, max, or a custom % (minimum 30%).
-- [ ] Clear error types. Unit tests that use a fake sysfs folder.
+- [x] Read and set the platform profile, with a `Mode` enum
+      ("performance" is hidden: the firmware rejects it).
+- [x] Fan control in `src/control.rs`: auto, max, or a custom % (never
+      below 30%; percent rounds up so the driver reads back the same %).
+      If setting the fans fails half-way, they go back to auto.
+- [x] Clear error types. Unit tests that use a fake sysfs folder.
 
 ### Phase 2: `nitro` CLI
-- [ ] `nitro status`, `nitro mode <name>`, `nitro mode next`, `nitro fan auto|max|<percent>`
+- [x] `nitro` (all readings), `nitro mode <name>`, `nitro fans auto|max|<cpu> [gpu]`.
+      Plain argument matching, no `clap` needed yet.
+- [ ] `nitro mode next` (for a Hyprland key bind).
 - [ ] `nitro waybar`, which prints JSON for a Waybar custom module.
 - Suggested crate: `clap`.
 
 ### Phase 3: `nitrod` background service (runs as root)
-- [ ] The only program that writes to /sys. The CLI and GUI ask it over D-Bus
-      (`zbus`), so the user doesn't need sudo.
+- [x] The only program that writes to /sys. The CLI and GUI ask it over D-Bus
+      (`zbus` 6, name `io.github.teshaaan.Nitro`), so the user doesn't need
+      sudo. Anyone logged in may use it, like power-profiles-daemon.
 - [ ] A fan curve engine: read temps every 1–2 s and set the speed from a curve.
-- [ ] Safety: fans go back to auto on exit, crash, signal or any error.
-- [ ] A systemd service, a polkit rule or D-Bus policy, and a config file
-      (`/etc/nitro/config.toml`) for saved curves and the default mode.
+- [x] Safety: fans go back to auto when nitrod starts and stops, on SIGTERM
+      and Ctrl+C, on a panic, and (ExecStopPost) after any crash.
+- [x] systemd service, D-Bus policy and `install.sh` / `uninstall.sh`.
+- [ ] You run `./install.sh` and we test the buttons for real.
+- [ ] A config file (`/etc/nitro/config.toml`) for saved curves and the default mode.
 
 ### Phase 4: Waybar button and quick panel
 - [ ] A Waybar `custom/nitro` module: icon + CPU temp. Left click opens the
