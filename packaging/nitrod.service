@@ -1,0 +1,33 @@
+[Unit]
+Description=NitroSense service (performance modes and fan control)
+After=multi-user.target
+
+[Service]
+Type=dbus
+BusName=io.github.teshaaan.Nitro
+ExecStart=/usr/local/bin/nitrod
+# Runs after nitrod stops for any reason, even a crash: fans back to automatic.
+ExecStopPost=/usr/local/bin/nitrod --fans-auto
+Restart=on-failure
+
+# Lockdown. nitrod only needs D-Bus and write access to /sys.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target
