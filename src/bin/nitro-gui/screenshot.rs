@@ -44,7 +44,10 @@ pub fn save(path: &str) {
     // A few real readings, so the charts have something in them.
     let mut sampler = Sampler::default();
     let mut history = view::History::default();
-    for _ in 0..8 {
+    // A few readings fill in the numbers; NITRO_SCREENSHOT_SAMPLES=60 fills
+    // the charts too (for the README pictures).
+    let samples: usize = std::env::var("NITRO_SCREENSHOT_SAMPLES").ok().and_then(|n| n.parse().ok()).unwrap_or(8);
+    for _ in 0..samples {
         let status = sampler.sample();
         let charts = history.push(&status);
         view::apply(&app, &status, &charts);

@@ -327,6 +327,8 @@ export component Chart inherits Rectangle {
         height: root.height;
         viewbox-width: 100;
         viewbox-height: 40;
+        // Stretch to the chart's shape (the default keeps the 100x40 shape).
+        fit: fill;
         commands: root.area;
         fill: @linear-gradient(180deg, #ff1a3c55 0%, #ff1a3c00 100%);
     }
@@ -335,6 +337,8 @@ export component Chart inherits Rectangle {
         height: root.height;
         viewbox-width: 100;
         viewbox-height: 40;
+        // Stretch to the chart's shape (the default keeps the 100x40 shape).
+        fit: fill;
         commands: root.line;
         stroke: #ff1a3c30;
         stroke-width: 7px;
@@ -346,6 +350,8 @@ export component Chart inherits Rectangle {
         height: root.height;
         viewbox-width: 100;
         viewbox-height: 40;
+        // Stretch to the chart's shape (the default keeps the 100x40 shape).
+        fit: fill;
         commands: root.line;
         stroke: @linear-gradient(90deg, #ff6a00 0%, #ff3355 100%);
         stroke-width: 2px;
