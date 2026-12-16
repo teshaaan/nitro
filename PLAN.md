@@ -74,17 +74,49 @@ Omarchy, published on GitHub. It should be impressive, not just a basic tool:
 
 ## Roadmap
 
-### GUI mockup (NOW)
-- [x] `nitro-gui` binary: a Slint window with fake, moving data. Header with
-      logo, CPU/GPU gauges (temp + RPM), four mode cards, and fan control
-      (Auto / Max / Custom with two sliders). UI in `ui/app.slint`, Rust in
-      `src/bin/nitro-gui/`. Clicks only print what they would do.
-- [x] Nothing in it reads or writes /sys yet.
+### GUI (in progress, 2026-12-16)
+- [x] Mockup with fake data (first version, replaced).
+- [x] NitroSense-style redesign (warm black and orange, cut-corner frames,
+      ring gauges, Rajdhani font) with **real readings**, updated every
+      second on a background thread. Four tabs:
+  - **Home:** GPU clock ring, GPU/CPU usage charts, logo and current mode,
+    temperature rings (GPU, CPU, system), sidebar with status, monitoring
+    tiles and battery.
+  - **Modes & Fans:** the four mode cards, fan RPM rings, Auto/Max/Custom
+    and two sliders (30% minimum).
+  - **Battery:** charge, power, time left, health, cycles, capacity, and
+    battery modes (shown, but not usable yet, see below).
+  - **Monitoring:** CPU, memory (with RAM and SSD temps), NVIDIA and Intel GPUs.
+- [x] Mode and fan buttons only print and show a message. Changing
+      anything needs `nitrod` (Phase 3).
 - [ ] You try it (`cargo run --bin nitro-gui`) and we adjust the design.
+- UI files: `ui/app.slint` (window and tabs), `ui/pages/*.slint`,
+  `ui/widgets.slint`, `ui/theme.slint`, `ui/data.slint` (what Rust sends).
+  Rust: `src/bin/nitro-gui/main.rs` (thread and buttons) and `view.rs`
+  (reading → window).
 - Check the design without opening a window:
-  `NITRO_SCREENSHOT=shot.png cargo run --bin nitro-gui`
-  (add `NITRO_SCREENSHOT_STATE=custom` for the Custom fans view).
+  `NITRO_SCREENSHOT=shot.png NITRO_SCREENSHOT_PAGE=0 cargo run --bin nitro-gui`
+  (pages 0-3).
 - Icons use "JetBrainsMono Nerd Font" (on Omarchy by default).
+
+#### What the laptop exposes (found 2026-12-16, all readable without root)
+- Battery `BAT1` reports charge (µAh) and current, not energy. 386 cycles,
+  holds 3124 of 3733 mAh (84% health). Charger is `ACAD`.
+- **No charge limit:** there's no `charge_control_end_threshold` and no
+  acer battery driver loaded. NitroSense's "Health mode (80%)" needs one.
+  Look at whether acer-wmi can do it (like the fan fix), or the
+  out-of-tree `acer-wmi-battery` module.
+- Intel UHD (i915, `/sys/class/drm/cardN`, found by vendor `0x8086`):
+  `gt_cur_freq_mhz` for the clock (`gt_act_freq_mhz` reads 0 when idle), and
+  "busy %" from `gt/gt0/rc6_residency_ms` (time spent asleep).
+- NVIDIA RTX 2050: `nvidia-smi` gives load, clock, VRAM, power and pstate.
+  It's usually **asleep** (`power/runtime_status` = suspended), and
+  running nvidia-smi then would wake it, so we only ask when it's already
+  awake. To check: does asking every second keep it from going back to
+  sleep? If so, ask less often.
+- The Acer GPU temp (`temp2`) reads 0 while the NVIDIA GPU is asleep; shown
+  as "OFF".
+- RAM temp: hwmon `spd5118`. SSD temp: hwmon `nvme`.
 
 ### Phase 0: confirm fan control (NEXT: DKMS)
 - [x] Run driver/build.sh, load.sh and test-fans.sh, and record the results.
@@ -125,10 +157,11 @@ Omarchy, published on GitHub. It should be impressive, not just a basic tool:
 - `power-profiles-daemon` is running. It also writes `platform_profile`,
   so this still needs a decision (see "Still to decide").
 
-### Phase 1: `nitro-core` (Rust library)
-- [ ] Find the "acer" hwmon folder by name.
-- [ ] Read temps and fans into a `Status` struct.
-- [ ] Read and set the platform profile, with a `Mode` enum. Hide
+### Phase 1: `nitro-core` (Rust library, in `src/lib.rs` for now)
+- [x] Find the "acer" hwmon folder by name.
+- [x] Read temps and fans into a `Status` struct (plus CPU, RAM, battery,
+      Intel and NVIDIA GPUs, through `Sampler`). 13 unit tests.
+- [ ] Read (done) and set the platform profile, with a `Mode` enum. Hide
       unsupported modes by testing what the firmware accepts.
 - [ ] Fan control: set auto, max, or a custom % (minimum 30%).
 - [ ] Clear error types. Unit tests that use a fake sysfs folder.
