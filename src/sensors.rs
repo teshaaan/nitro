@@ -99,9 +99,13 @@ pub fn read() -> Sensors {
         sensors.cpu_fan_rpm = read_number(acer.join("fan1_input"));
         sensors.gpu_fan_rpm = read_number(acer.join("fan2_input"));
         sensors.fan_mode = read_number(acer.join("pwm1_enable")).and_then(FanMode::from_enable);
-        let percent = |file: &str| read_number::<u8>(acer.join(file)).map(crate::control::pwm_to_percent);
-        sensors.cpu_fan_percent = percent("pwm1");
-        sensors.gpu_fan_percent = percent("pwm2");
+        // The custom speed only means something in Custom mode, and each of
+        // these reads is a slow firmware call (about 25 ms), so skip them otherwise.
+        if sensors.fan_mode == Some(FanMode::Custom) {
+            let percent = |file: &str| read_number::<u8>(acer.join(file)).map(crate::control::pwm_to_percent);
+            sensors.cpu_fan_percent = percent("pwm1");
+            sensors.gpu_fan_percent = percent("pwm2");
+        }
     }
     sensors
 }

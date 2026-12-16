@@ -114,7 +114,6 @@ export component Meter inherits Rectangle {
     height: 10px;
 
     property <float> v: max(0, min(1, root.value));
-    animate v { duration: 600ms; easing: ease-out; }
     property <color> c: root.heat ? Theme.heat(root.v) : root.lit;
     property <length> fill-width: max(root.height, root.width * root.v);
     property <float> shown: root.v > 0.003 ? 1 : 0;
@@ -190,7 +189,6 @@ export component Gauge inherits Rectangle {
     property <angle> start: 135deg;
     property <angle> span: 270deg;
     property <float> v: root.active ? max(0.002, min(1, root.value)) : 0.002;
-    animate v { duration: 700ms; easing: ease-out; }
     property <angle> end: root.start + root.span * root.v;
     property <bool> large: 270 * root.v > 180;
     property <color> c: Theme.heat(root.v);

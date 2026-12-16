@@ -7,8 +7,16 @@ default-run = "nitro"
 [dependencies]
 ctrlc = { version = "3.5.4", features = ["termination"] }
 png = "0.18.1"
-slint = { version = "1.19", features = ["renderer-software"] }
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit-wayland", "renderer-software"] }
 zbus = "6"
 
 [build-dependencies]
 slint-build = "1.19"
+
+# Smaller, faster release builds: optimize across crates (lto), in one unit,
+# and strip debug symbols from the installed programs.
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+opt-level = "s"

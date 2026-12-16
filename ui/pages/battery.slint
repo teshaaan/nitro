@@ -9,7 +9,6 @@ component Cell inherits Rectangle {
     in property <float> value;
     in property <color> lit;
     property <float> v: max(0, min(1, root.value));
-    animate v { duration: 800ms; easing: ease-out; }
     height: 96px;
     // The glass body.
     body := Rectangle {
